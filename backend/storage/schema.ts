@@ -50,7 +50,6 @@ const fields = () => ({
   goal: text().notNull(),
   why: text().notNull(),
   link: text().notNull(),
-  order: integer().notNull(),
 })
 export const routines = sqliteTable('routines', {
   id: id(),

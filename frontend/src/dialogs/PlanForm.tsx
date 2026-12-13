@@ -1,7 +1,7 @@
 import { DIALOG, LABEL, FIELD } from '../constants'
-import { PAGE } from '../../../shared/constants'
+import { ACTION } from '../../../shared/constants'
 import { AreaField } from './AreaField'
-import { weekday } from '../../../shared/model'
+import { weekday, plan } from '../../../shared/model'
 
 import { weekdays } from '../format'
 import { request } from '../api'
@@ -9,7 +9,11 @@ import { request } from '../api'
 import { useWorkspace } from '../workspace'
 
 export function PlanForm() {
-  const { modal, page, day, run, refresh, open, setToast, busy } = useWorkspace()
+  const { modal, current, day, today, act, run, refresh, open, setToast, setError, busy } =
+    useWorkspace()
+  const source = modal === DIALOG.createTicket ? current : undefined
+  if (modal === DIALOG.createTicket && (!source || source.date))
+    return <p>This capture is no longer in Inbox.</p>
   const routine = modal === DIALOG.newRoutine
   const capture = modal === DIALOG.capture
   return (
@@ -19,6 +23,11 @@ export function PlanForm() {
         const form = new FormData(event.currentTarget)
         const input = Object.fromEntries(form)
         delete input.days
+        if (source) {
+          const result = plan.safeParse(input)
+          if (!result.success) return setError(result.error.issues[0].message)
+          return act(source, { action: ACTION.edit, plan: result.data })
+        }
         run(async () => {
           await request(
             routine ? 'routines' : 'tickets',
@@ -35,6 +44,7 @@ export function PlanForm() {
       <label>
         {capture ? 'Save a thought for later' : FIELD.title}
         <input
+          defaultValue={source?.title}
           autoFocus
           name="title"
           maxLength={180}
@@ -49,12 +59,7 @@ export function PlanForm() {
             <AreaField />
             <label>
               {routine ? 'Start date' : FIELD.date}
-              <input
-                name="date"
-                required={routine}
-                type="date"
-                defaultValue={page === PAGE.inbox && !routine ? '' : day}
-              />
+              <input name="date" required type="date" defaultValue={source ? today : day} />
             </label>
           </div>
           {routine && (
@@ -72,14 +77,15 @@ export function PlanForm() {
               ))}
             </div>
           )}
+          {source && <small>Creates a ticket in {LABEL.todo} for the selected date.</small>}
           <details>
             <summary>More details</summary>
             <div className="editor">
               <label>
                 {FIELD.time}
-                <input name="time" type="time" />
+                <input name="time" defaultValue={source?.time} type="time" />
               </label>
-              {!routine && (
+              {!routine && !source && (
                 <label className="inline">
                   <input type="checkbox" name="unplanned" />
                   {LABEL.adhoc}
@@ -87,32 +93,42 @@ export function PlanForm() {
               )}
               <label>
                 {FIELD.next}
-                <input name="next" maxLength={4000} placeholder="Start with one concrete step" />
+                <input
+                  name="next"
+                  defaultValue={source?.next}
+                  maxLength={4000}
+                  placeholder="Start with one concrete step"
+                />
               </label>
               <label>
                 {FIELD.goal}
-                <input name="goal" maxLength={4000} placeholder="What will you have accomplished?" />
+                <input
+                  name="goal"
+                  defaultValue={source?.goal}
+                  maxLength={4000}
+                  placeholder="What will you have accomplished?"
+                />
               </label>
               <label>
                 {FIELD.why}
-                <input name="why" maxLength={4000} />
+                <input name="why" defaultValue={source?.why} maxLength={4000} />
               </label>
-              <div className="fields">
-                <label>
-                  {FIELD.link}
-                  <input name="link" type="url" pattern="https?://.+" placeholder="https://…" />
-                </label>
-                <label>
-                  Order · lower first
-                  <input name="order" type="number" min="0" max="9999" defaultValue={50} />
-                </label>
-              </div>
+              <label>
+                {FIELD.link}
+                <input
+                  name="link"
+                  defaultValue={source?.link}
+                  type="url"
+                  pattern="https?://.+"
+                  placeholder="https://…"
+                />
+              </label>
             </div>
           </details>
         </>
       )}
       <button disabled={busy} className="primary">
-        {capture ? LABEL.saveToInbox : routine ? 'Create routine' : 'Create ticket'}
+        {capture ? LABEL.saveToInbox : routine ? 'Create routine' : DIALOG.createTicket}
       </button>
     </form>
   )

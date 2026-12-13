@@ -11,6 +11,5 @@ export const clock = (value: string) =>
     : ''
 export const sort = (left: Ticket, right: Ticket) =>
   left.date.localeCompare(right.date) ||
-  left.order - right.order ||
   (left.time || 'z').localeCompare(right.time || 'z') ||
   left.id - right.id

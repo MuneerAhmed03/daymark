@@ -150,6 +150,11 @@ i {
   width: 106px;
   gap: 7px;
 }
+.row .createTicket {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 8px 10px;
+}
 .start {
   border: 1px solid var(--border);
   color: #565951;

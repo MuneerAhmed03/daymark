@@ -14,7 +14,12 @@ export function TicketDetails() {
   return (
     <>
       <TicketPlan key={`plan-${current.version}`} ticket={current} />
-      {!final && (
+      {!final && !current.date && (
+        <button className="primary" onClick={() => open(DIALOG.createTicket, current)}>
+          {DIALOG.createTicket}
+        </button>
+      )}
+      {!final && current.date && (
         <div className="actions">
           {past || current.status === STATUS.inProgress ? (
             <button className="primary" onClick={() => open(DIALOG.done, current)}>
@@ -62,7 +67,7 @@ export function TicketDetails() {
           placeholder="Add progress or a thought…"
         />
         <div className="line">
-          {!final && !past && (
+          {!final && current.date && !past && (
             <label className="inline">
               <input type="checkbox" name={ACTION.checkpoint} />
               Use as next step

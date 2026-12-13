@@ -142,7 +142,9 @@ export function TransitionForm() {
       {action === ACTION.skip && <SkipFields />}
       {action === ACTION.cancel && (
         <label>
-          This removes the ticket from planned totals.
+          {current.date
+            ? 'This removes the ticket from planned totals.'
+            : 'Remove this capture from Inbox?'}
           <textarea name="note" placeholder="Optional context" />
         </label>
       )}

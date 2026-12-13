@@ -16,7 +16,7 @@ export function Modal() {
   const details = modal === DIALOG.now || modal === DIALOG.ticket
   return (
     <Dialog
-      key={draftKey}
+      key={modal === DIALOG.createTicket ? `${draftKey}:${current?.version}` : draftKey}
       actions={current && details ? <TicketMenu ticket={current} stay /> : null}
       title={current && details ? `${key(current.id)} · ${current.area || DEFAULT_LABEL.area}` : modal}
       close={() => open()}
@@ -25,7 +25,10 @@ export function Modal() {
         <Settings />
       ) : modal === DIALOG.import ? (
         <ImportTickets />
-      ) : modal === DIALOG.newTicket || modal === DIALOG.newRoutine || modal === DIALOG.capture ? (
+      ) : modal === DIALOG.createTicket ||
+        modal === DIALOG.newTicket ||
+        modal === DIALOG.newRoutine ||
+        modal === DIALOG.capture ? (
         <PlanForm />
       ) : details ? (
         <TicketDetails />

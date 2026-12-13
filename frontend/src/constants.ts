@@ -28,6 +28,7 @@ export const DIALOG = {
   ticket: 'Ticket',
   now: 'Now',
   newTicket: 'New ticket',
+  createTicket: 'Create ticket',
   newRoutine: 'New routine',
   capture: 'Quick capture',
   settings: 'Settings',

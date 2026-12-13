@@ -36,7 +36,23 @@ test('one-off and inbox tickets, switch links, guards, resolutions and report pa
   await assert.rejects(change(1, 1, 'done', { note: 'Worked today', evidence: 'Notes' }))
   await change(1, 1, 'start')
   await call('focus', { id: 1 })
-  await change(2, 1, 'start')
+  await assert.rejects(change(2, 1, 'start'), /Inbox capture/)
+  await assert.rejects(
+    change(2, 1, 'block', { reason: 'Missing resources', note: 'Missing tools' }),
+    /Inbox capture/,
+  )
+  const scheduled = await change(2, 1, 'edit', { plan: { title: 'Repair the shelf', date } })
+  assert.equal(scheduled.status, 'Planned')
+  assert.equal(scheduled.original, date)
+  assert.equal(scheduled.origin, 'inbox')
+  assert.equal(scheduled.unplanned, true)
+  assert.deepEqual(
+    scheduled.history.map((e: { action: string }) => e.action),
+    ['created', 'edit'],
+  )
+  assert.equal((await call('tickets')).length, 2)
+  await assert.rejects(change(2, 1, 'edit', { plan: { title: 'Duplicate', date } }), { status: 409 })
+  await change(2, 2, 'start')
   assert.equal((await call('state')).focusId, 1)
   assert.equal((await call('tickets?status=In%20progress')).length, 2)
   assert.equal((await call(`reports?from=${date}&to=${date}`)).patterns.switches.length, 0)
@@ -49,18 +65,18 @@ test('one-off and inbox tickets, switch links, guards, resolutions and report pa
   assert.equal(returned.date, date)
   assert.equal((await call(`reports?from=${date}&to=${date}`)).patterns.switches.length, 0)
   await change(1, 3, 'start')
-  await assert.rejects(change(2, 2, 'block'))
-  await change(2, 2, 'block', {
+  await assert.rejects(change(2, 3, 'block'))
+  await change(2, 3, 'block', {
     interruptedBy: 1,
     switchReason: 'Urgent interruption',
     reason: 'Missing resources',
     note: 'Needed a tool',
   })
-  await change(2, 3, 'start', { resolution: 'Borrowed it' })
-  await assert.rejects(change(2, 4, 'done'))
-  await change(2, 4, 'done', { note: 'Repaired the shelf', evidence: 'Photo', smallStep: 'Yes' })
+  await change(2, 4, 'start', { resolution: 'Borrowed it' })
+  await assert.rejects(change(2, 5, 'done'))
+  await change(2, 5, 'done', { note: 'Repaired the shelf', evidence: 'Photo', smallStep: 'Yes' })
   assert.equal((await call('state')).focusId, null)
-  await assert.rejects(change(2, 5, 'start'))
+  await assert.rejects(change(2, 6, 'start'))
   await assert.rejects(change(1, 4, 'skip'))
   await change(1, 4, 'skip', { skipReason: 'Unplanned work came up', smallStep: 'No' })
   const report = await call(`reports?from=${date}&to=${date}`)
@@ -70,11 +86,11 @@ test('one-off and inbox tickets, switch links, guards, resolutions and report pa
   assert.equal(report.patterns.switches[0].reason, 'Urgent interruption')
   assert.equal(report.patterns.steps[0].done, 1)
   assert.ok(report.groups.some((group: { area: string }) => group.area === 'Piano'))
-  await change(2, 5, 'reopen')
+  await change(2, 6, 'reopen')
   const reopened = await call(`reports?from=${date}&to=${date}`)
   assert.equal(reopened.patterns.steps[0].count, 0)
   assert.equal((await call('state')).focusId, null)
-  await assert.rejects(change(2, 5, 'comment', { note: 'stale' }), { status: 409 })
+  await assert.rejects(change(2, 6, 'comment', { note: 'stale' }), { status: 409 })
 })
 
 test('imports roll back and replay atomically, stopping routines retains touched future tickets', async (context) => {
@@ -119,7 +135,11 @@ test('past outcomes use the completion day without changing the original plan', 
 test('a failed start rolls back status and leaves other histories untouched', async (context) => {
   const { db, call } = setup()
   context.after(() => db.close())
-  await call('bulk', [{ title: 'Current' }, { title: 'Next' }])
+  const { today: date } = await call('state')
+  await call('bulk', [
+    { title: 'Current', date },
+    { title: 'Next', date },
+  ])
   await call('tickets/1/actions', { version: 1, action: 'start' })
   const before = await call('tickets')
   db.exec(
@@ -195,4 +215,25 @@ test('custom reason labels are validated on entry and preserved after retirement
   await call('tickets/1/actions', { action: 'unblock', version: 2 })
   await assert.rejects(call('tickets/1/actions', { ...action, version: 3 }))
   assert.equal((await call(`reports?from=${date}&to=${date}`)).blocks[0].reason, reason.text)
+})
+
+test('reviewing a capture preserves notes and schedules it only on the chosen date', async (context) => {
+  const { db, call } = setup()
+  context.after(() => db.close())
+  const { today } = await call('state')
+  const date = new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10)
+  const capture = await call('tickets', { title: 'Idea' })
+  const path = `tickets/${capture.id}/actions`
+  await call(path, { version: 1, action: 'comment', note: 'Remember the example' })
+  await assert.rejects(call(path, { version: 2, action: 'edit', plan: { title: '', date } }))
+  assert.equal((await call('tickets/1')).date, '')
+  const plan = { title: 'Write a draft', date, next: 'Open notes' }
+  const ticket = await call(path, { version: 2, action: 'edit', plan })
+  assert.equal(ticket.id, capture.id)
+  assert.equal(ticket.history[1].note, 'Remember the example')
+  assert.equal(ticket.status, 'Planned')
+  assert.equal(ticket.next, plan.next)
+  assert.equal((await call(`reports?from=${today}&to=${today}`)).planned, 0)
+  assert.equal((await call(`reports?from=${date}&to=${date}`)).planned, 1)
+  await assert.rejects(call(path, { version: 3, action: 'edit', plan: { ...plan, date: today } }))
 })

@@ -55,27 +55,15 @@ function AreaEditor({ area }: { area: AreaConfig }) {
           save(draft)
         }}
       >
-        <div className="fields">
-          <label>
-            Name
-            <input
-              required
-              maxLength={40}
-              value={draft.name}
-              onChange={(e) => set({ ...draft, name: e.target.value })}
-            />
-          </label>
-          <label>
-            Order
-            <input
-              type="number"
-              min={0}
-              max={9999}
-              value={draft.sortOrder}
-              onChange={(e) => set({ ...draft, sortOrder: Number(e.target.value) })}
-            />
-          </label>
-        </div>
+        <label>
+          Name
+          <input
+            required
+            maxLength={40}
+            value={draft.name}
+            onChange={(e) => set({ ...draft, name: e.target.value })}
+          />
+        </label>
         <label>
           Description
           <input

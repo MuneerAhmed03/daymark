@@ -70,17 +70,18 @@ function restoreLegacy(client: DatabaseSync) {
 
 export function migrate(client: DatabaseSync) {
   const version = Number(client.prepare('PRAGMA user_version').get()?.user_version)
-  if (version === 3) return
-  if (version > 3) throw Error('Database was created by a newer Daymark version')
-  if (version < 2) upgradeWorkspace(client, version)
-  client.exec(
-    readFileSync(
-      new URL('./migrations/20261213155900_return_to_todo/migration.sql', import.meta.url),
-      'utf8',
-    ),
-  )
+  if (version === 4) return
+  if (version > 4) throw Error('Database was created by a newer Daymark version')
+  const initialize = version < 2 ? upgradeWorkspace(client, version) : undefined
+  if (version < 3) applyMigration(client, '20261213155900_return_to_todo')
+  applyMigration(client, '20261213212700_remove_manual_order')
+  // Replay legacy records only once the tables match the current Drizzle schema.
+  initialize?.()
   if (client.prepare('PRAGMA foreign_key_check').get()) throw Error('Invalid database references')
-  client.exec('PRAGMA user_version=3')
+  client.exec('PRAGMA user_version=4')
+}
+function applyMigration(client: DatabaseSync, folder: string) {
+  client.exec(readFileSync(new URL(`./migrations/${folder}/migration.sql`, import.meta.url), 'utf8'))
 }
 function upgradeWorkspace(client: DatabaseSync, version: number) {
   const legacy = client.prepare("SELECT 1 FROM pragma_table_info('tickets') WHERE name='body'").get()
@@ -91,46 +92,37 @@ function upgradeWorkspace(client: DatabaseSync, version: number) {
  ALTER TABLE meta RENAME TO legacy_meta;`)
   const oldDefaults = ['DSA', 'Study', 'Gym', 'Food', 'Social', 'Personal', 'Rest']
   if (version === 0) {
-    const migration = new URL(
-      './migrations/20261213104132_relational_history/migration.sql',
-      import.meta.url,
-    )
-    client.exec(readFileSync(migration, 'utf8'))
+    applyMigration(client, '20261213104132_relational_history')
     if (legacy)
       for (const name of oldDefaults) client.prepare('INSERT INTO areas(name) VALUES(?)').run(name)
   }
-  client.exec(
-    readFileSync(
-      new URL('./migrations/20261213152620_workspace_defaults/migration.sql', import.meta.url),
-      'utf8',
-    ),
-  )
-  if (legacy) restoreLegacy(client)
-  const db = drizzle({ client }),
-    prefs = preferenceStore(db)
-  for (const name of oldDefaults)
-    client
-      .prepare(
-        'DELETE FROM areas WHERE name=? AND id NOT IN (SELECT area FROM tickets UNION SELECT area FROM routines)',
-      )
-      .run(name)
-  const configured: AreaConfig[] = []
-  for (const { id, name } of db.select().from(areaTable).all()) {
-    const options = defaults(configured)
-    if (name === 'Rest') options.includeInProgress = options.includeInReports = false
-    client.prepare('UPDATE areas SET options=? WHERE id=?').run(JSON.stringify(options), id)
-    configured.push({ id, name, ...options })
+  applyMigration(client, '20261213152620_workspace_defaults')
+  return () => {
+    if (legacy) restoreLegacy(client)
+    const db = drizzle({ client }),
+      prefs = preferenceStore(db)
+    for (const name of oldDefaults)
+      client
+        .prepare(
+          'DELETE FROM areas WHERE name=? AND id NOT IN (SELECT area FROM tickets UNION SELECT area FROM routines)',
+        )
+        .run(name)
+    const configured: AreaConfig[] = []
+    for (const { id, name } of db.select().from(areaTable).all()) {
+      const options = defaults(configured)
+      if (name === 'Rest') options.includeInProgress = options.includeInReports = false
+      client.prepare('UPDATE areas SET options=? WHERE id=?').run(JSON.stringify(options), id)
+      configured.push({ id, name, ...options })
+    }
+    db.insert(areaTable)
+      .values({ id: '', name: '', options: defaults([]) })
+      .run()
+    for (const text of defaultQuestions) prefs.saveQuestion({ text, areaId: null })
+    for (const [kind, labels] of [
+      ['block', reasons],
+      ['skip', skipReasons],
+      ['switch', switchReasons],
+    ] as const)
+      for (const text of labels) prefs.saveReason({ kind, text, archived: false })
   }
-  db.insert(areaTable)
-    .values({ id: '', name: '', options: defaults([]) })
-    .run()
-  for (const text of defaultQuestions) prefs.saveQuestion({ text, areaId: null })
-  for (const [kind, labels] of [
-    ['block', reasons],
-    ['skip', skipReasons],
-    ['switch', switchReasons],
-  ] as const)
-    for (const text of labels) prefs.saveReason({ kind, text, archived: false })
-  if (client.prepare('PRAGMA foreign_key_check').get()) throw Error('Invalid database references')
-  client.exec('PRAGMA user_version=2')
 }

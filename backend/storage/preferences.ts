@@ -31,7 +31,6 @@ export function defaults(existing: AreaConfig[]) {
     includeInProgress: true,
     includeInReports: true,
     shareNameWithAI: false,
-    sortOrder: Math.min(9999, Math.max(0, ...existing.map((a) => a.sortOrder)) + 1),
     archived: false,
   }
 }
@@ -59,7 +58,7 @@ export function preferenceStore(db: NodeSQLiteDatabase) {
       .all()
       .filter((a) => a.id)
       .map(({ id, name, options }) => ({ id, name, ...options }))
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+      .sort((a, b) => a.name.localeCompare(b.name))
   function areaId(name: string, allowArchived = false) {
     const row = db.select().from(areaTable).where(eq(areaTable.name, name)).get()
     if (!row || (!allowArchived && row.options.archived))

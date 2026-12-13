@@ -21,7 +21,7 @@ export function ImportTickets() {
         onClick={() =>
           download(
             'template.csv',
-            `title,area,date,time,next,goal,why,link,order,unplanned\nReview notes,,${today},09:00,Open notes,Write summary,Prepare for meeting,,10,false`,
+            `title,area,date,time,next,goal,why,link,unplanned\nReview notes,,${today},09:00,Open notes,Write summary,Prepare for meeting,,false`,
           )
         }
       >
@@ -95,7 +95,9 @@ export function ImportTickets() {
                 if (parsed.errors.length) throw Error(parsed.errors[0].message)
                 data = parsed.data.map((item) =>
                   Object.fromEntries(
-                    Object.entries(item).filter(([, value]) => value !== '' && value != null),
+                    Object.entries(item).filter(
+                      ([field, value]) => field !== 'order' && value !== '' && value != null,
+                    ),
                   ),
                 )
               }

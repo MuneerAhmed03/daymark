@@ -44,14 +44,10 @@ export function ticketService(store: Store, today: string, now = () => new Date(
   function transition(ticket: Ticket, input: Change, actionDay = today) {
     if (ticket.version !== input.version) fail('Ticket changed. Reopen it and try again.', 409)
     const previousStatus = ticket.status
-    const newStatus = nextStatus(previousStatus, input.action, isPast(ticket, actionDay))
+    let newStatus = nextStatus(previousStatus, input.action, isPast(ticket, actionDay))
     if (!newStatus)
       fail(`Cannot ${input.action} this ${previousStatus.toLowerCase()} ticket on this day.`)
     validateChange(ticket, input)
-    if (input.action === ACTION.start && !ticket.date) {
-      ticket.date = actionDay
-      ticket.original ||= actionDay
-    }
     if (input.interruptedBy && (input.interruptedBy === ticket.id || !store.find(input.interruptedBy)))
       fail('Choose another ticket.')
     for (const [kind, label] of [
@@ -69,6 +65,7 @@ export function ticketService(store: Store, today: string, now = () => new Date(
       if (ticket.date && input.plan.date !== ticket.date)
         fail('A scheduled ticket keeps its date. Create a separate ticket for another day.')
       if (input.plan.area !== ticket.area) store.checkArea(input.plan.area)
+      if (!ticket.date && input.plan.date) newStatus = STATUS.planned
       Object.assign(ticket, input.plan)
       ticket.original ||= ticket.date
     }

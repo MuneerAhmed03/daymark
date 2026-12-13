@@ -98,8 +98,8 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
   }
   return (
     <div className="ticket">
-      <span className="badge">{statusLabel(ticket.status)}</span> {display(ticket.date)}{' '}
-      {clock(ticket.time)}
+      {ticket.date && <span className="badge">{statusLabel(ticket.status)}</span>}{' '}
+      {display(ticket.date)} {clock(ticket.time)}
       <h2>{field('title')}</h2>
       {(ticket.resume || ticket.next || writable) && (
         <div className="callout">
@@ -124,7 +124,7 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
       )}
       {writable && (
         <details className="scheduleEdit">
-          <summary>{ticket.date ? 'Schedule & details' : 'Schedule ticket & details'}</summary>
+          <summary>{ticket.date ? 'Schedule & details' : 'Details'}</summary>
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -133,12 +133,6 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
           >
             <div className="fields">
               <AreaField />
-              {!ticket.date && (
-                <label>
-                  {FIELD.date}
-                  <input name="date" type="date" />
-                </label>
-              )}
               <label>
                 {FIELD.time}
                 <input type="time" name="time" defaultValue={ticket.time} />
@@ -156,23 +150,10 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
                 <input name="why" maxLength={4000} />
               </label>
             )}
-            <div className="fields">
-              <label>
-                {FIELD.link}
-                <input type="url" name="link" defaultValue={ticket.link} />
-              </label>
-              <label>
-                Order
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  max={9999}
-                  name="order"
-                  defaultValue={ticket.order}
-                />
-              </label>
-            </div>
+            <label>
+              {FIELD.link}
+              <input type="url" name="link" defaultValue={ticket.link} />
+            </label>
             <button className="outline" disabled={busy}>
               Save details
             </button>

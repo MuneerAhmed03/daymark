@@ -31,6 +31,7 @@ export function stageAction(ticket: Ticket, target: Stage) {
   }
 }
 export function allows(ticket: Ticket, target: Stage, past = false) {
+  if (!ticket.date) return target === LABEL.todo && ticket.status === STATUS.cancelled
   if (stageOf(ticket) === target) return false
   const action = stageAction(ticket, target)
   if (past && action !== ACTION.done && action !== ACTION.reopen) return false

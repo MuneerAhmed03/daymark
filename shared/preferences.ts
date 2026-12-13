@@ -54,7 +54,6 @@ export const areaOptions = z.strictObject({
   includeInProgress: z.boolean(),
   includeInReports: z.boolean(),
   shareNameWithAI: z.boolean(),
-  sortOrder: z.number().int().min(0).max(9999),
   archived: z.boolean(),
 })
 export type AreaConfig = z.infer<typeof areaOptions> & { id: string }

@@ -42,27 +42,35 @@ export function TicketMenu({ ticket, stay = false }: { ticket: Ticket; stay?: bo
           if ((e.target as Element).closest('button')) e.currentTarget.hidePopover()
         }}
       >
-        <small>Move to</small>
-        {stages
-          .filter((stage) => allows(ticket, stage, past))
-          .map((stage) => {
-            const Icon = symbols[stage]
-            return (
-              <button type="button" key={stage} onClick={() => moveTo(ticket, stage, stay)}>
-                <Icon />
-                {stage === LABEL.todo && final ? 'Reopen in To do' : stage}
-              </button>
-            )
-          })}
+        {ticket.date || final ? (
+          <>
+            <small>Move to</small>
+            {stages
+              .filter((stage) => allows(ticket, stage, past))
+              .map((stage) => {
+                const Icon = symbols[stage]
+                return (
+                  <button type="button" key={stage} onClick={() => moveTo(ticket, stage, stay)}>
+                    <Icon />
+                    {!ticket.date
+                      ? 'Restore to Inbox'
+                      : stage === LABEL.todo && final
+                        ? 'Reopen in To do'
+                        : stage}
+                  </button>
+                )
+              })}
+          </>
+        ) : null}
         {!final && (
           <>
-            {ticket.status === STATUS.blocked && !past && (
+            {ticket.date && ticket.status === STATUS.blocked && !past && (
               <button type="button" onClick={() => open(DIALOG.unblock, ticket)}>
                 <MessageSquare />
                 Unblock with note
               </button>
             )}
-            <hr />
+            {ticket.date && <hr />}
             {ticket.date === today && (
               <button type="button" onClick={() => togglePin(ticket)}>
                 <PinIcon />
@@ -77,7 +85,7 @@ export function TicketMenu({ ticket, stay = false }: { ticket: Ticket; stay?: bo
             )}
             <button type="button" onClick={() => open(DIALOG.cancel, ticket)}>
               <ListX />
-              Cancel ticket
+              {ticket.date ? 'Cancel ticket' : 'Discard capture'}
             </button>
           </>
         )}

@@ -67,7 +67,6 @@ export const plan = z.strictObject({
     .url({ protocol: /^https?$/ })
     .or(z.literal(''))
     .default(''),
-  order: z.coerce.number().int().min(0).max(9999).default(50),
 })
 export const newTicket = plan.extend({ unplanned: z.boolean().optional() })
 export const routine = plan.extend({

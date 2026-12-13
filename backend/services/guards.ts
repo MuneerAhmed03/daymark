@@ -10,7 +10,15 @@ import {
 import type { Ticket, Change } from '../../shared/model.ts'
 import { fail } from '../errors.ts'
 
+const inboxActions: readonly Change['action'][] = [
+  ACTION.edit,
+  ACTION.comment,
+  ACTION.cancel,
+  ACTION.reopen,
+]
 export function validateChange(ticket: Ticket, input: Change) {
+  if (!ticket.date && !inboxActions.includes(input.action))
+    fail('Create a dated ticket from this Inbox capture before starting work.')
   const { action, note, evidence, reason, units, unit, skipReason, smallStep, smallStepNote } = input
   if (
     input.resolution !== undefined &&
@@ -37,7 +45,6 @@ export function validateChange(ticket: Ticket, input: Change) {
     if ((units != null) !== Boolean(unit)) fail('Enter both the amount and unit.')
   }
   if (action === ACTION.skip) {
-    if (!ticket.date) fail('Only scheduled tickets can be skipped.')
     if (!skipReason || !smallStep)
       fail('Choose what got in the way and answer the small step question.')
     if (skipReason === DEFAULT_LABEL.other && !note) fail('Describe what got in the way.')

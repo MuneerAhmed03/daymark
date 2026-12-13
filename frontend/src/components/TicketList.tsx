@@ -27,30 +27,38 @@ export function useTicketList() {
             </small>
           </span>
         </button>
-        {!main && <span className={'badge ' + ticket.status.split(' ')[0]}>{ticket.status}</span>}
-        <span className="when">
-          {page === PAGE.history || state.areas.includes(page) || ticket.date !== day ? (
-            display(ticket.date)
-          ) : ticket.time ? (
-            <>
-              <Clock3 size={14} />
-              {clock(ticket.time)}
-            </>
-          ) : (
-            'Anytime'
-          )}
-        </span>
-        <button
-          className="start"
-          aria-label={(review ? 'Review ' : 'Open or start ') + ticket.title}
-          onClick={() =>
-            review || final || ticket.status === STATUS.inProgress
-              ? open(DIALOG.ticket, ticket)
-              : start(ticket)
-          }
-        >
-          <Icon size={15} />
-        </button>
+        {!ticket.date && !final ? (
+          <button className="outline createTicket" onClick={() => open(DIALOG.createTicket, ticket)}>
+            {DIALOG.createTicket}
+          </button>
+        ) : (
+          <>
+            {!main && <span className={'badge ' + ticket.status.split(' ')[0]}>{ticket.status}</span>}
+            <span className="when">
+              {page === PAGE.history || state.areas.includes(page) || ticket.date !== day ? (
+                display(ticket.date)
+              ) : ticket.time ? (
+                <>
+                  <Clock3 size={14} />
+                  {clock(ticket.time)}
+                </>
+              ) : (
+                'Anytime'
+              )}
+            </span>
+            <button
+              className="start"
+              aria-label={(review ? 'Review ' : 'Open or start ') + ticket.title}
+              onClick={() =>
+                review || final || ticket.status === STATUS.inProgress
+                  ? open(DIALOG.ticket, ticket)
+                  : start(ticket)
+              }
+            >
+              <Icon size={15} />
+            </button>
+          </>
+        )}
         <TicketMenu ticket={ticket} />
       </div>
     )
