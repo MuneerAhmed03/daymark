@@ -26,7 +26,7 @@ export function ticketService(store: Store, today: string, now = () => new Date(
       { action: 'created', at: now(), plan: input, newStatus: 'Planned' },
     )
   }
-  function record(ticket: Ticket, event: Entry) {
+  function record(ticket: Ticket, event: Entry & { newStatus: Ticket['status'] }) {
     ticket.version++
     ticket.status = event.newStatus
     if (closed.includes(ticket.status) && store.focusId() === ticket.id) store.setFocus(null)

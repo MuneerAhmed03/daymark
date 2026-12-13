@@ -50,7 +50,9 @@ export function Search() {
         />
         <select aria-label="Status" value={filter} onChange={(event) => setFilter(event.target.value)}>
           {['All', ...new Set(tickets.map((ticket) => ticket.status))].map((value) => (
-            <option key={value}>{value}</option>
+            <option key={value} value={value}>
+              {value === 'Planned' ? 'To do' : value}
+            </option>
           ))}
         </select>
       </div>

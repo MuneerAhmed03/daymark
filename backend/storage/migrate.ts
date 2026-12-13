@@ -10,12 +10,12 @@ import {
   type Ticket,
   type Routine,
   type Entry,
-  type TicketStatus,
+  type HistoricalStatus,
 } from '../../shared/model.ts'
 import { areaTable, events, routines, tickets } from './schema.ts'
 
 // Replay the legacy format independently of future workflow rule changes.
-const targets: Partial<Record<Entry['action'], TicketStatus>> = {
+const targets: Partial<Record<Entry['action'], HistoricalStatus>> = {
   created: 'Planned',
   start: 'In progress',
   pause: 'Paused',
@@ -35,19 +35,22 @@ function restoreLegacy(client: DatabaseSync) {
     db.insert(routines).values(routine).run()
   }
   for (const row of client.prepare('SELECT id,body FROM legacy_tickets ORDER BY id').iterate()) {
-    const { history, ...ticket }: Ticket = JSON.parse(String(row.body))
+    const { history, ...ticket }: Omit<Ticket, 'status'> & { status: HistoricalStatus } = JSON.parse(
+      String(row.body),
+    )
     if (ticket.id !== row.id || history.length !== ticket.version || history[0]?.action !== 'created')
       throw Error(`Invalid history for ticket ${row.id}`)
     db.insert(tickets)
       .values({
         ...ticket,
+        status: ticket.status === 'Paused' ? 'Planned' : ticket.status,
         origin: ticket.routineId ? 'routine' : history[0].plan?.date === '' ? 'inbox' : 'unknown',
         unplanned: ticket.routineId ? false : null,
       })
       .run()
-    let status: TicketStatus | undefined
+    let status: HistoricalStatus | undefined
     for (const entry of history) {
-      const previousStatus: TicketStatus | undefined = status
+      const previousStatus: HistoricalStatus | undefined = status
       status = targets[entry.action] ?? status
       if (!status) throw Error('Missing creation event')
       const resolution =
@@ -67,8 +70,19 @@ function restoreLegacy(client: DatabaseSync) {
 
 export function migrate(client: DatabaseSync) {
   const version = Number(client.prepare('PRAGMA user_version').get()?.user_version)
-  if (version === 2) return
-  if (version !== 0 && version !== 1) throw Error('Database was created by a newer Daymark version')
+  if (version === 3) return
+  if (version > 3) throw Error('Database was created by a newer Daymark version')
+  if (version < 2) upgradeWorkspace(client, version)
+  client.exec(
+    readFileSync(
+      new URL('./migrations/20261213155900_return_to_todo/migration.sql', import.meta.url),
+      'utf8',
+    ),
+  )
+  if (client.prepare('PRAGMA foreign_key_check').get()) throw Error('Invalid database references')
+  client.exec('PRAGMA user_version=3')
+}
+function upgradeWorkspace(client: DatabaseSync, version: number) {
   const legacy = client.prepare("SELECT 1 FROM pragma_table_info('tickets') WHERE name='body'").get()
   if (legacy)
     client.exec(`ALTER TABLE tickets RENAME TO legacy_tickets;

@@ -1,12 +1,13 @@
-import { Repeat2, ArrowRight, Play, MoreHorizontal, CircleCheck, Clock3 } from 'lucide-react'
+import { Repeat2, ArrowRight, Play, CircleCheck, Clock3 } from 'lucide-react'
 import { closed, isPast, key, Ticket } from '../../../shared/model'
 
 import { display, clock } from '../format'
+import { TicketMenu } from './TicketMenu'
 import { Area } from '../components/Area'
 import { useWorkspace } from '../workspace'
 
 export function useTicketList() {
-  const { page, day, today, open, start, state, focus, toggleFocus } = useWorkspace()
+  const { page, day, today, open, start, state } = useWorkspace()
   function row(ticket: Ticket) {
     const final = closed.includes(ticket.status),
       review = !final && isPast(ticket, today),
@@ -46,14 +47,7 @@ export function useTicketList() {
         >
           <Icon size={15} />
         </button>
-        {!review && !final && ticket.date === today && (
-          <button aria-pressed={focus === ticket} onClick={() => toggleFocus(ticket)}>
-            {focus === ticket ? 'Unfocus' : 'Focus'}
-          </button>
-        )}
-        <button aria-label={'Options for ' + ticket.title} onClick={() => open('Ticket', ticket)}>
-          <MoreHorizontal />
-        </button>
+        <TicketMenu ticket={ticket} />
       </div>
     )
   }

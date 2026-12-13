@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { closed, key, State, Ticket, Change } from '../../shared/model'
+import { stageAction, type Stage } from './board/stages'
 import { Page } from './navigation'
 import { sort } from './format'
 import { sample, request } from './api'
@@ -81,7 +82,7 @@ export function bindWorkspace(controller: Controller, state: State) {
   const { tickets, today, routines } = state,
     day = date || today,
     current = tickets.find((ticket) => ticket.id === selected),
-    focus = tickets.find((ticket) => ticket.id === state.focusId),
+    pin = tickets.find((ticket) => ticket.id === state.focusId),
     inbox = tickets.filter((ticket) => !ticket.date && !closed.includes(ticket.status)),
     rows = tickets.filter((ticket) => ticket.date === day).sort(sort)
   const draftKey = `${sample}:${selected}:${modal === 'Now' ? 'Ticket' : modal}`
@@ -94,8 +95,17 @@ export function bindWorkspace(controller: Controller, state: State) {
       if (input.action === 'comment' || input.action === 'checkpoint') localStorage.removeItem(draftKey)
       await refresh()
       open(stay ? 'Ticket' : '', updated)
-      setToast(input.action === 'comment' ? 'Comment added' : `${key(updated.id)} · ${updated.status}`)
+      setToast(
+        input.action === 'comment'
+          ? 'Comment added'
+          : `${key(updated.id)} · ${updated.status === 'Planned' ? 'To do' : updated.status}`,
+      )
     })
+  }
+  function moveTo(ticket: Ticket, target: Stage, stay = false) {
+    const action = stageAction(ticket, target)
+    if (action === 'block' || action === 'done') open(action === 'block' ? 'Block' : 'Done', ticket)
+    else act(ticket, { action }, stay)
   }
   function start(ticket: Ticket, stay = false) {
     act(ticket, { action: 'start' }, stay)
@@ -120,8 +130,8 @@ export function bindWorkspace(controller: Controller, state: State) {
       after?.(result)
     })
   }
-  function toggleFocus(ticket: Ticket) {
-    configure('focus', { id: ticket === focus ? null : ticket.id })
+  function togglePin(ticket: Ticket) {
+    configure('focus', { id: ticket === pin ? null : ticket.id })
   }
   const labels = (kind: State['reasons'][number]['kind']) =>
     state.reasons.filter((r) => r.kind === kind && !r.archived).map((r) => r.text)
@@ -133,8 +143,9 @@ export function bindWorkspace(controller: Controller, state: State) {
     routines,
     day,
     current,
-    focus,
-    toggleFocus,
+    pin,
+    togglePin,
+    moveTo,
     configure,
     labels,
     inbox,

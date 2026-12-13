@@ -1,3 +1,4 @@
+import { TicketMenu } from '../components/TicketMenu'
 import { key } from '../../../shared/model'
 import { Dialog } from '../components/Dialog'
 import { useWorkspace } from '../workspace'
@@ -13,6 +14,9 @@ export function Modal() {
   return (
     <Dialog
       key={draftKey}
+      actions={
+        current && ['Now', 'Ticket'].includes(modal) ? <TicketMenu ticket={current} stay /> : null
+      }
       title={
         current && ['Now', 'Ticket'].includes(modal)
           ? `${key(current.id)} · ${current.area || 'Uncategorized'}`
@@ -24,7 +28,7 @@ export function Modal() {
         <Settings />
       ) : modal === 'Import' ? (
         <ImportTickets />
-      ) : ['New ticket', 'New routine', 'Edit', 'Quick capture'].includes(modal) ? (
+      ) : ['New ticket', 'New routine', 'Quick capture'].includes(modal) ? (
         <PlanForm />
       ) : ['Now', 'Ticket'].includes(modal) ? (
         <TicketDetails />

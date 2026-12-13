@@ -1,0 +1,56 @@
+.ticket .editable {
+  display: inline;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+.ticket .editable svg {
+  opacity: 0;
+  width: 14px;
+  height: 14px;
+  margin-left: 7px;
+  color: #84867d;
+}
+.ticket .editable:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ticket .editable svg {
+    opacity: 0.75;
+  }
+}
+.ticket .inlineEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  vertical-align: middle;
+}
+.ticket .inlineEdit textarea {
+  field-sizing: content;
+  min-height: 38px;
+  max-height: 180px;
+  font: inherit;
+  background: white;
+  padding: 6px 8px;
+  color: #272923;
+}
+.ticket .inlineEdit button {
+  color: #4c554c;
+  background: #eff1ec;
+}
+.ticket .planLine {
+  margin: 12px 0;
+}
+.ticket .scheduleEdit {
+  margin: 12px 0;
+}
+.ticket .scheduleEdit summary {
+  font-size: 13px;
+  font-weight: 500;
+}

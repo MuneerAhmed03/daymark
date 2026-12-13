@@ -2,19 +2,19 @@ import { useState } from 'react'
 import { Plus, Sunrise, Columns3, List } from 'lucide-react'
 import { Board } from '../board/Board'
 import { shift, weekday } from '../../../shared/model'
-import { FocusBanner } from '../components/FocusBanner'
+import { PinnedBanner } from '../components/PinnedBanner'
 import { weekdays } from '../format'
 import { Landscape } from '../components/Landscape'
 import { useWorkspace } from '../workspace'
 import { useTicketList } from '../components/TicketList'
 
 export function Day() {
-  const { day, today, rows, tickets, focus: pin, state, page, setDate, open } = useWorkspace()
+  const { day, today, rows, tickets, pin, state, page, setDate, open } = useWorkspace()
   const { section } = useTicketList()
   const [board, setBoard] = useState(() => localStorage.dayView !== 'list')
   const showBoard = page === 'Today' && board
   const done = rows.filter((ticket) => ticket.status === 'Done'),
-    focus = page === 'Today' && day === today && pin?.date === today ? pin : undefined
+    pinned = page === 'Today' && day === today && pin?.date === today ? pin : undefined
   const locale = new Intl.Locale(navigator.language) as Intl.Locale & {
     getWeekInfo?: () => { firstDay: number }
     weekInfo?: { firstDay: number }
@@ -74,8 +74,8 @@ export function Day() {
         </div>
       )}
 
-      {focus ? (
-        <FocusBanner focus={focus} />
+      {pinned ? (
+        <PinnedBanner ticket={pinned} />
       ) : (
         !rows.some((row) => row.status !== 'Cancelled') && (
           <article className="hero">
@@ -90,7 +90,7 @@ export function Day() {
               </button>
               {!tickets.length && !state.demo && (
                 <button
-                  className="pause"
+                  className="sampleLink"
                   onClick={() => {
                     localStorage.workspace = 'sample'
                     location.assign('/')
@@ -109,7 +109,7 @@ export function Day() {
         <>
           {section(
             'Up next',
-            rows.filter((ticket) => ['Planned', 'Paused', 'In progress'].includes(ticket.status)),
+            rows.filter((ticket) => ['Planned', 'In progress'].includes(ticket.status)),
           )}
           {section(
             'Blocked',

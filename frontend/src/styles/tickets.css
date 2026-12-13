@@ -68,12 +68,12 @@
   gap: 15px;
   padding: 12px 18px;
 }
-.pause {
+.sampleLink {
   font-size: 13px;
   padding: 11px 14px;
   gap: 7px;
 }
-.pause svg {
+.sampleLink svg {
   width: 15px;
 }
 .sectionTitle {

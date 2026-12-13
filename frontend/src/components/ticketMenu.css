@@ -1,0 +1,63 @@
+.ticketMenu {
+  margin-left: auto;
+  flex: none;
+}
+.menuTrigger {
+  padding: 5px;
+  color: #696d65;
+}
+.menuTrigger svg,
+.cardMeta .menuTrigger svg {
+  width: 19px;
+  height: 19px;
+}
+.menuTrigger:hover,
+.ticketMenu:has(:popover-open) .menuTrigger {
+  background: #eceee8;
+  color: #272923;
+}
+.ticketOptions {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 195px;
+  max-height: calc(100dvh - 16px);
+  padding: 6px;
+  border: 1px solid #e5e5df;
+  border-radius: 13px;
+  box-shadow: 0 8px 30px #29291f22;
+  background: white;
+  color: #30332e;
+  text-align: left;
+}
+.ticketOptions small {
+  display: block;
+  padding: 7px 10px 5px;
+  color: #74766d;
+  font-size: 11px;
+  font-weight: 600;
+}
+.ticketOptions button {
+  display: flex;
+  width: 100%;
+  padding: 9px 10px;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ticketOptions button:hover,
+.ticketOptions button:focus-visible {
+  background: #f4f5f1;
+}
+.ticketOptions button svg {
+  height: 16px;
+  width: 16px;
+  color: #70756a;
+}
+.ticketOptions hr {
+  border: 0;
+  border-top: 1px solid #eeeee9;
+  margin: 4px;
+}

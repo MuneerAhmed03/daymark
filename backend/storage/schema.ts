@@ -78,7 +78,18 @@ export const tickets = sqliteTable(
     index('original_date').on(table.original),
   ],
 )
-const eventActions = ['created', ...actions] as const
+// Old events keep their exact action and statuses after an upgrade.
+const eventActions = ['created', 'pause', ...actions] as const
+const historicalStates = [
+  'Planned',
+  'In progress',
+  'Paused',
+  'Blocked',
+  'Done',
+  'Partial',
+  'Skipped',
+  'Cancelled',
+] as const
 export const events = sqliteTable(
   'ticket_events',
   {
@@ -88,8 +99,8 @@ export const events = sqliteTable(
       .references(() => tickets.id),
     at: text().notNull(),
     action: text({ enum: eventActions }).notNull(),
-    previousStatus: text({ enum: states }),
-    newStatus: text({ enum: states }).notNull(),
+    previousStatus: text({ enum: historicalStates }),
+    newStatus: text({ enum: historicalStates }).notNull(),
     reason: text(),
     skipReason: text(),
     smallStep: text({ enum: smallStepAnswers }),
@@ -110,8 +121,8 @@ export const events = sqliteTable(
   },
   (table) => [
     allowed(table.action, eventActions),
-    allowed(table.previousStatus, states),
-    allowed(table.newStatus, states),
+    allowed(table.previousStatus, historicalStates),
+    allowed(table.newStatus, historicalStates),
     allowed(table.smallStep, smallStepAnswers),
     index('timeline').on(table.ticketId, table.id),
     index('action_date').on(table.action, table.at),

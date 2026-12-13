@@ -180,8 +180,7 @@ a {
   background: #f8f8f5;
   border-radius: 12px;
 }
-.choices,
-.cardActions {
+.choices {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
@@ -203,19 +202,12 @@ a {
   margin: 8px 0;
   gap: 6px;
 }
-.cardActions {
-  margin: 0 0 12px;
-  gap: 4px;
-}
-.cardActions button,
 .questionEditor button {
   padding: 6px 8px;
   border-radius: 7px;
   background: #f3f4f0;
   font-size: 12px;
 }
-.cardActions button:hover,
-.cardActions [aria-pressed='true'],
 .questionEditor button:hover {
   background: #ffe6db;
   color: #95330f;

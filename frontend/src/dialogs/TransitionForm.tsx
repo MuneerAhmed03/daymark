@@ -13,7 +13,7 @@ export function TransitionForm() {
         const fields = Object.fromEntries(new FormData(event.currentTarget))
         for (const name of ['smallStep', 'switchReason', 'interruptedBy', 'resolution'])
           if (!fields[name]) delete fields[name]
-        const action = modal === 'Resume' ? 'start' : (modal.toLowerCase() as Change['action'])
+        const action = modal.toLowerCase() as Change['action']
         act(
           current,
           {
@@ -22,13 +22,13 @@ export function TransitionForm() {
             ...(fields.units ? { units: Number(fields.units) } : { units: undefined }),
             ...(fields.interruptedBy ? { interruptedBy: Number(fields.interruptedBy) } : {}),
           },
-          action === 'start',
+          false,
         )
       }}
     >
       <h3>{current.title}</h3>
-      {current.date && ['Skip', 'Done', 'Partial'].includes(modal) && <p>{display(current.date)}</p>}
-      {['Done', 'Partial'].includes(modal) && (
+      {current.date && ['Skip', 'Done'].includes(modal) && <p>{display(current.date)}</p>}
+      {modal === 'Done' && (
         <>
           <label>
             Evidence · required
@@ -93,14 +93,15 @@ export function TransitionForm() {
           </label>
         </>
       )}
-      {['Block', 'Pause'].includes(modal) && (
+      {modal === 'Block' && (
         <label>
           Where should you pick this up?
           <input name="resume" defaultValue={current.resume || current.next} />
         </label>
       )}
-      {modal === 'Pause' && (
-        <>
+      {modal === 'Block' && (
+        <details>
+          <summary>Interruption details (optional)</summary>
           <label>
             Interruption (optional)
             <select name="switchReason">
@@ -123,19 +124,15 @@ export function TransitionForm() {
                 ))}
             </select>
           </label>
-        </>
+        </details>
       )}
-      {(modal === 'Resume' || modal === 'Unblock') && (
+      {modal === 'Unblock' && (
         <>
-          {current.status === 'Blocked' && (
-            <>
-              <p>{current.history.findLast((entry) => entry.action === 'block')?.note}</p>
-              <label>
-                What helped you get unstuck?
-                <input name="resolution" placeholder="Optional" />
-              </label>
-            </>
-          )}
+          <p>{current.history.findLast((entry) => entry.action === 'block')?.note}</p>
+          <label>
+            What helped you get unstuck?
+            <input name="resolution" placeholder="Optional" />
+          </label>
         </>
       )}
       {modal === 'Skip' && <SkipFields />}

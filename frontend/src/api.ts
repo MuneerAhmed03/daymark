@@ -1,5 +1,5 @@
 export const sample =
-  localStorage.workspace === 'sample' || (!localStorage.workspace && location.search.includes('sample'))
+  localStorage.workspace === 'sample' || new URLSearchParams(location.search).has('sample')
 if (sample) localStorage.workspace = 'sample'
 export async function request(path: string, data?: unknown, id?: string) {
   const response = await fetch('/api/v1/' + path, {

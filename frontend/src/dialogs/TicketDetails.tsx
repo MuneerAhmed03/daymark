@@ -1,114 +1,42 @@
 import { Play, Check } from 'lucide-react'
 import { closed, isPast } from '../../../shared/model'
-import { display, clock } from '../format'
+import { TicketPlan } from './TicketPlan'
 import { request } from '../api'
 import { useWorkspace } from '../workspace'
 
 export function TicketDetails() {
-  const {
-    current,
-    focus,
-    toggleFocus,
-    act,
-    open,
-    start,
-    draftKey,
-    busy,
-    run,
-    refresh,
-    setToast,
-    state,
-  } = useWorkspace()
+  const { current, act, open, start, draftKey, busy, run, refresh, setToast, state } = useWorkspace()
   if (!current) return null
   const past = isPast(current, state.today)
   const final = closed.includes(current.status)
   return (
     <>
-      <div className="ticket">
-        <span className="badge">{current.status}</span> {display(current.date)} {clock(current.time)}
-        <h2>{current.title}</h2>
-        <small>
-          Source: {current.origin}
-          {current.unplanned && ' · Unplanned work'}
-        </small>
-        {(current.resume || current.next) && (
-          <div className="callout">
-            <strong>{current.resume ? 'Resume here' : 'First action'}</strong>
-            <p>{current.resume || current.next}</p>
-          </div>
-        )}
-        {current.goal && (
-          <p>
-            <strong>Done when:</strong> {current.goal}
-          </p>
-        )}
-        {current.why && (
-          <p>
-            <strong>Why:</strong> {current.why}
-          </p>
-        )}
-        {current.link && (
-          <a href={current.link} target="_blank" rel="noreferrer">
-            Open resource ↗
-          </a>
-        )}
-      </div>
-      <div className="actions">
-        {final ? (
-          <button className="outline" onClick={() => act(current, { action: 'reopen' }, true)}>
-            Reopen
-          </button>
-        ) : (
-          <>
-            {current.date === state.today && (
-              <button onClick={() => toggleFocus(current)}>
-                {focus === current ? 'Clear focus' : 'Focus'}
-              </button>
-            )}
-            {current.status === 'Blocked' && !past && (
-              <>
-                <button onClick={() => act(current, { action: 'unblock' }, true)}>Unblock</button>
-                <button onClick={() => open('Unblock', current)}>Unblock with note</button>
-              </>
-            )}
-            {past || current.status === 'In progress' ? (
-              <>
-                <button className="primary" onClick={() => open('Done', current)}>
-                  <Check />
-                  Mark done
-                </button>
-                {!past && (
-                  <button onClick={() => act(current, { action: 'pause' }, true)}>Pause</button>
-                )}
-                {!past && (
-                  <button className="outline" onClick={() => open('Pause', current)}>
-                    Pause with note
-                  </button>
-                )}
-                <button className="outline" onClick={() => open('Partial', current)}>
-                  Finish partial
-                </button>
-              </>
-            ) : (
-              <button className="dark" onClick={() => start(current, true)}>
-                <Play />
-                {current.status === 'Planned' ? 'Start' : 'Resume'}
-              </button>
-            )}
-            {!past && current.status !== 'Blocked' && (
-              <button className="outline" onClick={() => open('Block', current)}>
-                Block
-              </button>
-            )}
-            {current.date && (
-              <button className="outline" onClick={() => open('Skip', current)}>
-                Skip ticket
-              </button>
-            )}
-            <button onClick={() => open('Edit', current)}>Edit</button>
-          </>
-        )}
-      </div>
+      <TicketPlan key={`plan-${current.version}`} ticket={current} />
+      {!final && (
+        <div className="actions">
+          {past || current.status === 'In progress' ? (
+            <button className="primary" onClick={() => open('Done', current)}>
+              <Check />
+              Mark done
+            </button>
+          ) : (
+            <button className="dark" onClick={() => start(current, true)}>
+              <Play />
+              {current.status === 'Blocked' ? 'Resume' : 'Start'}
+            </button>
+          )}
+          {!past && current.status !== 'Blocked' && (
+            <button className="outline" onClick={() => open('Block', current)}>
+              Block
+            </button>
+          )}
+          {current.date && (
+            <button className="outline" onClick={() => open('Skip', current)}>
+              Skip
+            </button>
+          )}
+        </div>
+      )}
       <form
         key={current.version}
         onSubmit={(event) => {
@@ -171,7 +99,7 @@ export function TicketDetails() {
       {[...current.history].reverse().map((entry, index) => (
         <div className="event" key={index}>
           <strong>
-            {entry.action}{' '}
+            {entry.action === 'todo' ? 'Returned to To do' : entry.action}{' '}
             {(entry.reason || entry.skipReason) && `· ${entry.reason || entry.skipReason}`}
           </strong>
           <small>{new Date(entry.at).toLocaleString('en-US', { timeZone: state.zone })}</small>
@@ -187,7 +115,8 @@ export function TicketDetails() {
           )}
           {entry.previousStatus && entry.previousStatus !== entry.newStatus && (
             <p>
-              {entry.previousStatus} → {entry.newStatus}
+              {entry.previousStatus === 'Planned' ? 'To do' : entry.previousStatus} →{' '}
+              {entry.newStatus === 'Planned' ? 'To do' : entry.newStatus}
             </p>
           )}
           {entry.switchReason && <p>Switch: {entry.switchReason}</p>}
@@ -206,11 +135,6 @@ export function TicketDetails() {
           {entry.resume && <p>Next: {entry.resume}</p>}
         </div>
       ))}
-      {!final && (
-        <div className="actions">
-          <button onClick={() => open('Cancel', current)}>Cancel ticket</button>
-        </div>
-      )}
     </>
   )
 }

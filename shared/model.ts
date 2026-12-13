@@ -40,14 +40,13 @@ export const smallStepAnswers = ['Yes', 'No', 'I couldn’t'] as const
 export const states = [
   'Planned',
   'In progress',
-  'Paused',
   'Blocked',
   'Done',
   'Partial',
   'Skipped',
   'Cancelled',
 ] as const
-export const closed: readonly string[] = states.slice(4)
+export const closed: readonly string[] = states.slice(3)
 export const date = z
   .string()
   .regex(/^\d{4}-\d\d-\d\d$/)
@@ -86,7 +85,7 @@ export const routine = plan.extend({
 export const actions = [
   'unblock',
   'start',
-  'pause',
+  'todo',
   'block',
   'done',
   'partial',
@@ -120,14 +119,15 @@ export type Plan = z.infer<typeof plan>
 export type Routine = z.infer<typeof routine> & { id: number; enabled: boolean }
 export type Change = z.infer<typeof change>
 export type Entry = Omit<Change, 'version' | 'action'> & {
-  action: Change['action'] | 'created'
+  action: Change['action'] | 'created' | 'pause'
   at: string
-  previousStatus?: TicketStatus
-  newStatus: TicketStatus
+  previousStatus?: HistoricalStatus
+  newStatus: HistoricalStatus
   activeId?: number
   switchNote?: string
   version?: number
 }
+export type HistoricalStatus = TicketStatus | 'Paused'
 export type TicketStatus = (typeof states)[number]
 export type Ticket = Plan & {
   id: number

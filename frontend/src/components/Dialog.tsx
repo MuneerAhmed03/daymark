@@ -3,10 +3,12 @@ import { X } from 'lucide-react'
 
 export function Dialog({
   title,
+  actions,
   close,
   children,
 }: {
   title: string
+  actions?: React.ReactNode
   close: () => void
   children: React.ReactNode
 }) {
@@ -25,6 +27,7 @@ export function Dialog({
       <div className="inside">
         <div className="line">
           <h2>{title}</h2>
+          {actions}
           <button aria-label="Close" onClick={close}>
             <X />
           </button>

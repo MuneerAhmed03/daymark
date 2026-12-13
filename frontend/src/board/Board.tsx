@@ -8,7 +8,7 @@ import { allows, stageOf, stages, type Stage } from './stages'
 const symbols = [CircleDashed, LoaderCircle, Ban, CircleCheck]
 
 export function Board() {
-  const { rows, day, today, open, start, act, busy, setToast } = useWorkspace()
+  const { rows, day, today, open, moveTo, busy, setToast } = useWorkspace()
   const historical = day < today
   const [drag, setDrag] = useState<Ticket>()
   const [over, setOver] = useState<Stage>()
@@ -27,12 +27,7 @@ export function Board() {
       )
       return
     }
-    if (target === 'Blocked') open('Block', ticket)
-    else if (target === 'Done') open('Done', ticket)
-    else if (target === 'In progress') start(ticket, false)
-    else if (ticket.status === 'In progress') act(ticket, { action: 'pause' })
-    else if (ticket.status === 'Blocked') act(ticket, { action: 'unblock' })
-    else act(ticket, { action: 'reopen' })
+    moveTo(ticket, target)
   }
   return (
     <>

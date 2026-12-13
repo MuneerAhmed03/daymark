@@ -1,11 +1,11 @@
 import type { Change, TicketStatus } from './model.ts'
 
-const open = ['Planned', 'In progress', 'Paused', 'Blocked'] as const
+const open = ['Planned', 'In progress', 'Blocked'] as const
 const final = ['Done', 'Partial', 'Skipped', 'Cancelled'] as const
 const rules: Record<Change['action'], { from: readonly TicketStatus[]; to?: TicketStatus }> = {
-  start: { from: ['Planned', 'Paused', 'Blocked'], to: 'In progress' },
-  pause: { from: ['In progress'], to: 'Paused' },
-  block: { from: ['Planned', 'Paused', 'In progress'], to: 'Blocked' },
+  start: { from: ['Planned', 'Blocked'], to: 'In progress' },
+  todo: { from: ['In progress'], to: 'Planned' },
+  block: { from: ['Planned', 'In progress'], to: 'Blocked' },
   unblock: { from: ['Blocked'], to: 'Planned' },
   done: { from: open, to: 'Done' },
   partial: { from: open, to: 'Partial' },

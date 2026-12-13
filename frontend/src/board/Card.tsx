@@ -1,10 +1,11 @@
 import { useRef } from 'react'
-import { GripVertical, ChevronDown, Clock3, Repeat2 } from 'lucide-react'
+import { GripVertical, Pin, Clock3, Repeat2 } from 'lucide-react'
 import { key, type Ticket } from '../../../shared/model'
 import { clock } from '../format'
 import { appearance } from '../navigation'
 import { useWorkspace } from '../workspace'
-import { allows, stageOf, stages, type Stage } from './stages'
+import { TicketMenu } from '../components/TicketMenu'
+import { stageOf, type Stage } from './stages'
 
 type CardProps = {
   ticket: Ticket
@@ -17,7 +18,7 @@ type CardProps = {
 }
 
 export function Card({ ticket, historical, moving, move, begin, hover, clear }: CardProps) {
-  const { open, busy, state, focus, toggleFocus } = useWorkspace()
+  const { open, busy, state, pin } = useWorkspace()
   const origin = useRef({ x: 0, y: 0 })
   const { Icon, style } = appearance(state.areaConfigs.find((a) => a.name === ticket.area))
   const stage = stageOf(ticket)
@@ -47,6 +48,7 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
           {ticket.area || 'Uncategorized'}
         </span>
         {ticket.routineId && <Repeat2 />}
+        {pin === ticket && <Pin aria-label="Pinned" />}
         {!historical && (
           <span
             className="grip"
@@ -76,62 +78,20 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
             <GripVertical />
           </span>
         )}
+        <TicketMenu ticket={ticket} />
       </div>
       <button className="cardBody" onClick={() => open('Ticket', ticket)}>
         <strong>{ticket.title}</strong>
         {block && <span className="reason">{block.reason}</span>}
         {detail && stage !== 'Done' && <span className="detail">{detail}</span>}
       </button>
-      {!historical && stage !== 'Done' && (
-        <div className="cardActions">
-          <button
-            disabled={busy}
-            onClick={() => move(ticket, stage === 'In progress' ? 'To do' : 'In progress')}
-          >
-            {stage === 'In progress' ? 'Pause' : ticket.status === 'Planned' ? 'Start' : 'Resume'}
-          </button>
-          {stage === 'In progress' && <button onClick={() => move(ticket, 'Done')}>Done</button>}
-          {stage === 'Blocked' && <button onClick={() => move(ticket, 'To do')}>Unblock</button>}
-          {ticket.date === state.today && (
-            <button aria-pressed={focus === ticket} onClick={() => toggleFocus(ticket)}>
-              {focus === ticket ? 'Unfocus' : 'Focus'}
-            </button>
-          )}
-        </div>
-      )}
       <div className="cardFoot">
-        {historical ? (
-          <span>{key(ticket.id)}</span>
-        ) : (
-          <label className="moveMenu">
-            {key(ticket.id)}
-            <ChevronDown />
-            <select
-              disabled={busy}
-              value=""
-              aria-label={`Move ${ticket.title}`}
-              onChange={(event) => move(ticket, event.target.value as Stage)}
-            >
-              <option value="" disabled>
-                Move to…
-              </option>
-              {stages
-                .filter((target) => allows(ticket, target))
-                .map((target) => (
-                  <option key={target}>{target}</option>
-                ))}
-            </select>
-          </label>
-        )}
-        {ticket.status === 'Paused' ? (
-          <span>Paused</span>
-        ) : (
-          ticket.time && (
-            <span>
-              <Clock3 />
-              {clock(ticket.time)}
-            </span>
-          )
+        <span>{key(ticket.id)}</span>
+        {ticket.time && (
+          <span>
+            <Clock3 />
+            {clock(ticket.time)}
+          </span>
         )}
       </div>
     </article>
