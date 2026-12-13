@@ -1,0 +1,39 @@
+import { key } from '../../../shared/model'
+import { Dialog } from '../components/Dialog'
+import { useWorkspace } from '../workspace'
+import { Settings } from './Settings'
+import { ImportTickets } from './ImportTickets'
+import { PlanForm } from './PlanForm'
+import { TicketDetails } from './TicketDetails'
+import { TransitionForm } from './TransitionForm'
+
+export function Modal() {
+  const { current, modal, draftKey, open, error } = useWorkspace()
+  if (!modal) return null
+  return (
+    <Dialog
+      key={draftKey}
+      title={
+        current && ['Now', 'Ticket'].includes(modal) ? `${key(current.id)} · ${current.area}` : modal
+      }
+      close={() => open()}
+    >
+      {modal === 'Settings' ? (
+        <Settings />
+      ) : modal === 'Import' ? (
+        <ImportTickets />
+      ) : ['New ticket', 'New routine', 'Edit', 'Quick capture'].includes(modal) ? (
+        <PlanForm />
+      ) : ['Now', 'Ticket'].includes(modal) ? (
+        <TicketDetails />
+      ) : (
+        <TransitionForm />
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </Dialog>
+  )
+}

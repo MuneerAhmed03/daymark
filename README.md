@@ -1,6 +1,6 @@
 # Daymark
 
-Single-user, self-hosted daily tickets. Node runs the TypeScript server directly using built-in SQLite. React and TypeScript build to local static assets. No external account, telemetry, AI service or time tracking.
+Single-user, self-hosted daily tickets. Node runs the TypeScript server directly using built-in SQLite. React and TypeScript build to local static assets. No external account or AI service is required.
 
 ## Start locally
 
@@ -15,6 +15,16 @@ TZ=Asia/Kolkata npm start
 Open http://localhost:4317. Rebuild and restart after source changes. The default host is loopback; `PORT`, `TZ` and `DATA_DIR` override port, calendar timezone and storage. Keep the timezone consistent across restarts. Local mode trusts clients on this machine unless you set `DAYMARK_TOKEN` in the server environment.
 
 Use Settings (inside the menu on narrow screens) to switch between Sample and Personal. The sample database has fictional tickets. A new browser opens Personal unless you visit `/?sample` first. The browser remembers the workspace. Unsent progress drafts stay in that browser's local storage; saved notes live on the server.
+
+## Code layout
+
+Run commands from the repository root. `npm run typecheck` checks three TypeScript projects independently. `npm run build` also bundles the browser app into `dist/`. `npm start` runs `backend/server.ts` directly and serves that bundle and `/api/v1` on the same port.
+
+- `frontend/` — Vite entry point, public assets and React app. `src/api.ts` handles requests; `src/workspace.ts` coordinates UI state.
+- `backend/` — `http/` handles transport, authentication and routing; `services/` owns ticket transitions, routine generation and workspace setup; `storage/` owns SQLite and request replay; `ai/` prepares previews and calls the configured provider.
+- `shared/` — runtime-independent schemas, types, calendar helpers and report calculations. Both apps can import these modules. Neither app imports the other, and shared code cannot depend on either app. The composite TypeScript projects enforce these source boundaries.
+
+Keep database work synchronous inside a transaction. AI requests take a snapshot first and release the transaction before calling the provider.
 
 ## First week
 
