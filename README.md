@@ -26,6 +26,20 @@ Today opens as a four-column board. Drag a card between stages, use its grip on 
 4. Each scheduled ticket keeps its date. If it didn’t happen, choose Skip and record why and whether you tried a small first step. Needs review lists unresolved past tickets so you can record their outcomes in place. To change a series, stop the routine and make its replacement. Stopping cancels only untouched future tickets. Occurrences are generated through the next 35 days when the API is accessed, including intervening dates after downtime.
 5. Reports defaults to the last seven calendar days. Summary exports Markdown including personal notes and evidence, JSON exports structured results. Group totals use original schedule dates and current outcomes. “Finished during this period” uses the latest still-closed result by actual local date. Reopening keeps the history. Rest and cancelled tickets do not count toward planned totals; skipped tickets do. The app never treats a status interval as time worked.
 
+## Optional AI weekly review
+
+Set `DAYMARK_AI_MODEL` on the server to enable **Reports → Analyze this week**. Use a chat model that can return JSON text through an OpenAI-compatible `POST /chat/completions` endpoint.
+
+| Server variable | Value |
+|---|---|
+| `DAYMARK_AI_MODEL` | The exact model ID from your provider. Leave unset to disable AI. |
+| `DAYMARK_AI_BASE_URL` | The provider's API base, including any version prefix. Defaults to `https://api.openai.com/v1`. Daymark appends `/chat/completions`. |
+| `DAYMARK_AI_API_KEY` | The provider's bearer key. Required for OpenAI. Leave unset for a trusted local server that does not require authentication. |
+
+For a local Ollama server, an example base is `http://localhost:11434/v1` with a model you've already pulled. From Docker on macOS, use `http://host.docker.internal:11434/v1` if your local model server is reachable there. Use HTTPS for remote providers. Export these variables before running `npm start`, or set them in a private `.env` for Compose. Restart Daymark after changing provider settings.
+
+Each review covers up to seven days. Daymark shows the destination and exact ticket payload before sending anything. The default includes dated outcomes, areas, and structured blocker and skip answers. Titles, evidence, reflections, and relevant notes are opt-in for each review. Inbox captures, general comments, and resource-link fields are excluded. Provider retention depends on the service you choose. Credentials stay on the Daymark server. Generated reviews stay on the current Reports screen until you navigate away or change the dates.
+
 ## Docker
 
 Use a different port if the local server is already running. This uses an independent Docker volume. Generate a token once and store it in a password manager. Sign in with that token in each browser session.
@@ -61,6 +75,9 @@ Base `/api/v1`. Use `Authorization: Bearer <token>` when configured. Personal is
 | POST /routines | Plan with start `date` and `days` array (Sunday 0 through Saturday 6) |
 | POST /routines/:id/stop | `{}` stops future generation |
 | GET /reports?from=YYYY-MM-DD&to=YYYY-MM-DD | Inclusive range, grouped metrics, blocker events, skip details, results and ticket IDs |
+| GET /reports/ai/config | Whether AI is enabled and the configured destination and model |
+| POST /reports/ai/preview | `from`, `to`, optional `includeDetails`. Returns the exact ticket payload, destination, model, and confirmation digest. No provider request. |
+| POST /reports/ai/generate | Same fields plus the preview's `digest`. Rechecks the payload before contacting the provider. No idempotency key. |
 | GET /csv | CSV with history as JSON per row |
 
 Use `start` for planned, paused or blocked tickets whose day has not passed. Supply `activeId` to confirm a switch and optional `switchNote` for the previous task. `pause` accepts `resume`. `block` requires `reason` from the schema and `note` (8+ trimmed characters). `done` and `partial` require In progress or an open ticket from a past day, `evidence` (4+), a different `note` (8+), and optionally paired `units` and `unit`. `comment` takes `note`; `checkpoint` takes `resume`. `edit` replaces the plan: include its existing date if it has one. `skip` requires a dated ticket, `skipReason`, and `smallStep`. Include a `note` for `Other` and an optional `smallStepNote` for `Yes`. Only `comment` and `reopen` apply to closed tickets.

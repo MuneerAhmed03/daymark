@@ -10,7 +10,7 @@ WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules/zod ./node_modules/zod
 COPY --from=build /app/node_modules/papaparse ./node_modules/papaparse
-COPY model.ts server.ts package.json ./
+COPY model.ts server.ts ai-provider.ts ai-review.ts package.json ./
 RUN mkdir /app/data && chown node:node /app/data
 USER node
 ENV HOST=0.0.0.0

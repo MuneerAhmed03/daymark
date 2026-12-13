@@ -4,6 +4,8 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import Papa from 'papaparse'
+import { generateReview, prepareReview, reviewConfig } from './ai-provider.ts'
+import { reviewConfirmation, reviewRange } from './ai-review.ts'
 import {
   plan,
   routine,
@@ -237,12 +239,23 @@ function workspace(db: DatabaseSync, today: string) {
     ])
       add(plan.parse({ title }))
   }
+  const snapshot = () => ({
+    today,
+    zone,
+    demo: db === example,
+    tickets: tickets(),
+    routines: routines(),
+  })
+  function reviewSnapshot() {
+    seed()
+    generate()
+    return snapshot()
+  }
   function api(path: string, method: string, params: URLSearchParams, body: unknown) {
     seed()
     generate()
     if (method === 'GET') {
-      if (path === '/state' || path === '/export')
-        return { today, zone, demo: db === example, tickets: tickets(), routines: routines() }
+      if (path === '/state' || path === '/export') return snapshot()
       if (path === '/reports') {
         const from = date.parse(params.get('from')),
           to = date.parse(params.get('to'))
@@ -308,7 +321,18 @@ function workspace(db: DatabaseSync, today: string) {
     }
     fail('Route not found', 404)
   }
-  return api
+  return { api, reviewSnapshot }
+}
+function transaction<T>(db: DatabaseSync, work: () => T): T {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = work()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
 }
 const token = process.env.DAYMARK_TOKEN,
   port = Number(process.env.PORT || 4317),
@@ -355,31 +379,44 @@ createServer(async (req, res) => {
       fail('Use application/json', 415)
     const body = raw ? JSON.parse(raw) : {},
       db = req.headers['x-workspace'] === 'sample' ? example : personal
+    const current = workspace(db, formatter.format(new Date()))
+    if (path.startsWith('/api/v1/reports/ai/')) {
+      res.setHeader('Content-Type', 'application/json')
+      if (req.method === 'GET' && path.endsWith('/ai/config')) {
+        res.end(JSON.stringify(reviewConfig()))
+        return
+      }
+      const isPreview = path === '/api/v1/reports/ai/preview'
+      const isGenerate = path === '/api/v1/reports/ai/generate'
+      if (req.method !== 'POST' || (!isPreview && !isGenerate)) fail('Route not found', 404)
+      if (req.headers['idempotency-key']) fail('AI review requests do not use an idempotency key.')
+      const confirmation = isGenerate ? reviewConfirmation.parse(body) : undefined
+      const range = confirmation ?? reviewRange.parse(body)
+      if (!reviewConfig().enabled) fail('AI weekly review is not configured on this server.', 503)
+      const snapshot = transaction(db, current.reviewSnapshot)
+      const prepared = prepareReview(snapshot, range)
+      const result = confirmation
+        ? await generateReview(prepared, confirmation.digest)
+        : prepared.preview
+      res.end(JSON.stringify(result))
+      return
+    }
     const id = req.method === 'POST' ? req.headers['idempotency-key'] : null,
       hash = createHash('sha256')
         .update(path + raw)
         .digest('hex')
-    db.exec('BEGIN IMMEDIATE')
-    try {
+    const output = transaction(db, () => {
       const cached = id ? db.prepare('SELECT * FROM requests WHERE key=?').get(String(id)) : null
       if (cached && cached.hash !== hash) fail('Idempotency key already used', 409)
       const result = cached
         ? String(cached.response)
-        : workspace(db, formatter.format(new Date()))(
-            path.slice(7),
-            req.method!,
-            url.searchParams,
-            body,
-          )
+        : current.api(path.slice(7), req.method!, url.searchParams, body)
       const output = typeof result === 'string' ? result : JSON.stringify(result)
       if (id && !cached) db.prepare('INSERT INTO requests VALUES(?,?,?)').run(String(id), hash, output)
-      db.exec('COMMIT')
-      res.setHeader('Content-Type', path.endsWith('/csv') ? 'text/csv' : 'application/json')
-      res.end(output)
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
+      return output
+    })
+    res.setHeader('Content-Type', path.endsWith('/csv') ? 'text/csv' : 'application/json')
+    res.end(output)
   } catch (error: any) {
     const validation = error instanceof z.ZodError
     res.statusCode = validation || error instanceof SyntaxError ? 400 : error.status || 500
