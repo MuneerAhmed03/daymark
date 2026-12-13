@@ -1,0 +1,10 @@
+import { App } from './App'
+import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/manrope/index.css'
+import './styles/base.css'
+import './styles/tickets.css'
+import './styles/forms.css'
+import './styles/responsive.css'
+import './board/board.css'
+createRoot(document.getElementById('root')!).render(<App />)

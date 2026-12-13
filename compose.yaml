@@ -1,0 +1,13 @@
+services:
+  daymark:
+    build: .
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+      DAYMARK_TOKEN: ${DAYMARK_TOKEN:?Set DAYMARK_TOKEN in .env}
+    ports:
+      - "127.0.0.1:${DAYMARK_PORT:-4317}:4317"
+    volumes:
+      - daymark:/app/data
+volumes:
+  daymark:

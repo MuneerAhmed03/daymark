@@ -1,0 +1,152 @@
+dialog {
+  margin: auto;
+  border: none;
+  border-radius: 19px;
+  box-shadow: 0 24px 100px #1e221c28;
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #23281f52;
+  backdrop-filter: blur(3px);
+}
+.inside,
+.login {
+  padding: 27px;
+}
+.inside > .line {
+  margin-bottom: 18px;
+}
+.login {
+  max-width: 410px;
+  margin: auto;
+}
+form,
+.inside label:not(.inline),
+.tools label,
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+form {
+  gap: 16px;
+  margin: 18px 0;
+}
+.inside label,
+.tools label {
+  font-size: 13px;
+  font-weight: 550;
+  min-width: 0;
+  flex: 1;
+}
+.inside > label,
+.inside > button,
+.inside > textarea {
+  margin-top: 16px;
+}
+.inside p,
+.event,
+h3,
+.ticket h2,
+.row strong {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fields {
+  align-items: start;
+  gap: 12px;
+}
+.fields label:first-child {
+  flex: 1.4;
+}
+.days label {
+  align-items: center;
+  cursor: pointer;
+}
+input,
+textarea,
+select {
+  padding: 11px 12px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #dcdcd4;
+  background: white;
+  border-radius: 9px;
+  font-weight: 430;
+  font-size: 14px;
+  outline: none;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #e6875e;
+  box-shadow: 0 0 0 3px #ffefe5;
+}
+input[type='checkbox'] {
+  width: auto;
+  accent-color: #dd5e32;
+}
+.ticket {
+  color: #65675f;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+.ticket h2 {
+  color: #272923;
+  font-size: 24px;
+  margin: 15px 0;
+}
+.callout {
+  background: #fff3e5;
+  padding: 15px;
+  border-radius: 10px;
+  color: #93431d;
+}
+.callout p {
+  color: #383b34;
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+.event {
+  padding: 13px 0;
+  border-top: 1px solid var(--border);
+  margin-top: 9px;
+  font-size: 13px;
+}
+.event strong {
+  text-transform: capitalize;
+}
+.event small {
+  font-size: 11px;
+}
+.error {
+  padding: 10px;
+  border-radius: 9px;
+}
+.preview {
+  max-height: 220px;
+}
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: #283429;
+  padding: 14px 20px;
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 4;
+}
+a {
+  color: #ac4d23;
+  display: inline-block;
+  margin-top: 10px;
+}
