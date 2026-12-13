@@ -1,9 +1,10 @@
+import { REASON_KIND, DEFAULT_LABEL, STEP } from '../../../shared/constants'
 import { useState } from 'react'
 import { useWorkspace } from '../workspace'
 import { smallStepAnswers } from '../../../shared/model'
 
 export function SkipFields() {
-  const skipReasons = useWorkspace().labels('skip')
+  const skipReasons = useWorkspace().labels(REASON_KIND.skip)
   const [reason, setReason] = useState('')
   const [smallStep, setSmallStep] = useState('')
 
@@ -41,15 +42,15 @@ export function SkipFields() {
           ))}
         </select>
       </label>
-      {smallStep === 'Yes' && (
+      {smallStep === STEP.yes && (
         <label>
           What did you try? (optional)
           <input name="smallStepNote" maxLength={4000} />
         </label>
       )}
       <label>
-        {reason === 'Other' ? 'What happened? (required)' : 'Anything else? (optional)'}
-        <textarea name="note" required={reason === 'Other'} maxLength={4000} />
+        {reason === DEFAULT_LABEL.other ? 'What happened? (required)' : 'Anything else? (optional)'}
+        <textarea name="note" required={reason === DEFAULT_LABEL.other} maxLength={4000} />
       </label>
     </>
   )

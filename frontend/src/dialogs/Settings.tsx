@@ -1,3 +1,4 @@
+import { DEFAULT_LABEL, WORKSPACE } from '../../../shared/constants'
 import { AreaSettings } from './AreaSettings'
 import { ReasonSettings } from './ReasonSettings'
 import { Questions } from './Questions'
@@ -20,11 +21,11 @@ export function Settings() {
       <button
         className="dark"
         onClick={() => {
-          localStorage.workspace = sample ? 'personal' : 'sample'
+          localStorage.workspace = sample ? WORKSPACE.personal : WORKSPACE.sample
           location.assign('/')
         }}
       >
-        Switch to {sample ? 'personal' : 'sample'} workspace <ArrowRight />
+        Switch to {sample ? WORKSPACE.personal : WORKSPACE.sample} workspace <ArrowRight />
       </button>
       <AreaSettings />
       <details className="preferences">
@@ -53,7 +54,7 @@ export function Settings() {
           <label>
             Default area
             <select name="area" defaultValue={state.settings.defaultAreaId ?? ''}>
-              <option value="">Uncategorized</option>
+              <option value="">{DEFAULT_LABEL.area}</option>
               {state.areaConfigs
                 .filter((a) => !a.archived)
                 .map((a) => (

@@ -1,3 +1,5 @@
+import { DIALOG, LABEL, statusLabel } from '../constants'
+import { STATUS, ACTION, PAGE } from '../../../shared/constants'
 import { Play, Check } from 'lucide-react'
 import { closed, isPast } from '../../../shared/model'
 import { TicketPlan } from './TicketPlan'
@@ -14,25 +16,25 @@ export function TicketDetails() {
       <TicketPlan key={`plan-${current.version}`} ticket={current} />
       {!final && (
         <div className="actions">
-          {past || current.status === 'In progress' ? (
-            <button className="primary" onClick={() => open('Done', current)}>
+          {past || current.status === STATUS.inProgress ? (
+            <button className="primary" onClick={() => open(DIALOG.done, current)}>
               <Check />
               Mark done
             </button>
           ) : (
             <button className="dark" onClick={() => start(current, true)}>
               <Play />
-              {current.status === 'Blocked' ? 'Resume' : 'Start'}
+              {current.status === STATUS.blocked ? 'Resume' : 'Start'}
             </button>
           )}
-          {!past && current.status !== 'Blocked' && (
-            <button className="outline" onClick={() => open('Block', current)}>
-              Block
+          {!past && current.status !== STATUS.blocked && (
+            <button className="outline" onClick={() => open(DIALOG.block, current)}>
+              {DIALOG.block}
             </button>
           )}
           {current.date && (
-            <button className="outline" onClick={() => open('Skip', current)}>
-              Skip
+            <button className="outline" onClick={() => open(DIALOG.skip, current)}>
+              {DIALOG.skip}
             </button>
           )}
         </div>
@@ -45,9 +47,9 @@ export function TicketDetails() {
           const note = String(form.get('note'))
           act(
             current,
-            form.has('checkpoint')
-              ? { action: 'checkpoint', resume: note }
-              : { action: 'comment', note },
+            form.has(ACTION.checkpoint)
+              ? { action: ACTION.checkpoint, resume: note }
+              : { action: ACTION.comment, note },
             true,
           )
         }}
@@ -62,7 +64,7 @@ export function TicketDetails() {
         <div className="line">
           {!final && !past && (
             <label className="inline">
-              <input type="checkbox" name="checkpoint" />
+              <input type="checkbox" name={ACTION.checkpoint} />
               Use as next step
             </label>
           )}
@@ -71,7 +73,7 @@ export function TicketDetails() {
           </button>
         </div>
       </form>
-      {!past && current.status === 'In progress' && (
+      {!past && current.status === STATUS.inProgress && (
         <details>
           <summary>Quick capture to Inbox</summary>
           <form
@@ -84,13 +86,13 @@ export function TicketDetails() {
                 form.reset()
                 await refresh()
                 form.closest('details')?.removeAttribute('open')
-                setToast('Saved to Inbox')
+                setToast(LABEL.savedToInbox)
               })
             }}
           >
             <input required name="title" maxLength={180} placeholder="A thought for later…" />
             <button className="outline" disabled={busy}>
-              Save to Inbox
+              {LABEL.saveToInbox}
             </button>
           </form>
         </details>
@@ -99,13 +101,13 @@ export function TicketDetails() {
       {[...current.history].reverse().map((entry, index) => (
         <div className="event" key={index}>
           <strong>
-            {entry.action === 'todo' ? 'Returned to To do' : entry.action}{' '}
+            {entry.action === ACTION.todo ? 'Returned to To do' : entry.action}{' '}
             {(entry.reason || entry.skipReason) && `· ${entry.reason || entry.skipReason}`}
           </strong>
           <small>{new Date(entry.at).toLocaleString('en-US', { timeZone: state.zone })}</small>
           {entry.plan && (
             <p>
-              {entry.plan.title} · {entry.plan.date || 'Inbox'} {entry.plan.time}
+              {entry.plan.title} · {entry.plan.date || PAGE.inbox} {entry.plan.time}
             </p>
           )}
           {entry.evidence && (
@@ -115,8 +117,7 @@ export function TicketDetails() {
           )}
           {entry.previousStatus && entry.previousStatus !== entry.newStatus && (
             <p>
-              {entry.previousStatus === 'Planned' ? 'To do' : entry.previousStatus} →{' '}
-              {entry.newStatus === 'Planned' ? 'To do' : entry.newStatus}
+              {statusLabel(entry.previousStatus)} → {statusLabel(entry.newStatus)}
             </p>
           )}
           {entry.switchReason && <p>Switch: {entry.switchReason}</p>}

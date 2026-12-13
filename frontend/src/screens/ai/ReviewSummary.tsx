@@ -1,3 +1,4 @@
+import { DIALOG } from '../../constants'
 import type { ReviewResult } from '../../../../shared/ai-review'
 import { key } from '../../../../shared/model'
 import { useWorkspace } from '../../workspace'
@@ -17,7 +18,7 @@ export function ReviewSummary({ review }: { review: ReviewResult }) {
           <button
             key={ticket.id}
             className="outline"
-            onClick={() => open('Ticket', ticket)}
+            onClick={() => open(DIALOG.ticket, ticket)}
             aria-label={`Open ${key(ticket.id)}: ${ticket.title}`}
           >
             {key(ticket.id)}

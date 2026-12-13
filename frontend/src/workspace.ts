@@ -1,3 +1,5 @@
+import { DIALOG, statusLabel } from './constants'
+import { ACTION, PAGE } from '../../shared/constants'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { closed, key, State, Ticket, Change } from '../../shared/model'
 import { stageAction, type Stage } from './board/stages'
@@ -6,7 +8,7 @@ import { sort } from './format'
 import { sample, request } from './api'
 export function useController() {
   const [state, setState] = useState<State>(),
-    [page, setPage] = useState<Page>('Today'),
+    [page, setPage] = useState<Page>(PAGE.today),
     [date, setDate] = useState(''),
     [modal, setModal] = useState(''),
     [selected, select] = useState<number>(),
@@ -85,30 +87,32 @@ export function bindWorkspace(controller: Controller, state: State) {
     pin = tickets.find((ticket) => ticket.id === state.focusId),
     inbox = tickets.filter((ticket) => !ticket.date && !closed.includes(ticket.status)),
     rows = tickets.filter((ticket) => ticket.date === day).sort(sort)
-  const draftKey = `${sample}:${selected}:${modal === 'Now' ? 'Ticket' : modal}`
+  const draftKey = `${sample}:${selected}:${modal === DIALOG.now ? DIALOG.ticket : modal}`
   function act(ticket: Ticket, input: Omit<Change, 'version'>, stay = false) {
     run(async () => {
       const updated = await request(`tickets/${ticket.id}/actions`, {
         ...input,
         version: ticket.version,
       })
-      if (input.action === 'comment' || input.action === 'checkpoint') localStorage.removeItem(draftKey)
+      if (input.action === ACTION.comment || input.action === ACTION.checkpoint)
+        localStorage.removeItem(draftKey)
       await refresh()
-      open(stay ? 'Ticket' : '', updated)
+      open(stay ? DIALOG.ticket : '', updated)
       setToast(
-        input.action === 'comment'
+        input.action === ACTION.comment
           ? 'Comment added'
-          : `${key(updated.id)} · ${updated.status === 'Planned' ? 'To do' : updated.status}`,
+          : `${key(updated.id)} · ${statusLabel(updated.status)}`,
       )
     })
   }
   function moveTo(ticket: Ticket, target: Stage, stay = false) {
     const action = stageAction(ticket, target)
-    if (action === 'block' || action === 'done') open(action === 'block' ? 'Block' : 'Done', ticket)
+    if (action === ACTION.block || action === ACTION.done)
+      open(action === ACTION.block ? DIALOG.block : DIALOG.done, ticket)
     else act(ticket, { action }, stay)
   }
   function start(ticket: Ticket, stay = false) {
-    act(ticket, { action: 'start' }, stay)
+    act(ticket, { action: ACTION.start }, stay)
   }
   type Results = {
     areas: State['areaConfigs'][number]

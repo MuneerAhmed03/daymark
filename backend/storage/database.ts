@@ -1,8 +1,9 @@
+import { WORKSPACE } from '../../shared/constants.ts'
 import { migrate } from './migrate.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 
-export function openDatabase(dir: string, name: 'personal' | 'sample') {
+export function openDatabase(dir: string, name: (typeof WORKSPACE)[keyof typeof WORKSPACE]) {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
 
   const db = new DatabaseSync(`${dir}/${name}.sqlite`)

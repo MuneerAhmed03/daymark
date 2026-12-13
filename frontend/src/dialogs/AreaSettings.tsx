@@ -1,3 +1,5 @@
+import { LABEL } from '../constants'
+import { PAGE } from '../../../shared/constants'
 import { useState } from 'react'
 import { colors, iconNames, type AreaConfig } from '../../../shared/preferences'
 import { icons } from '../navigation'
@@ -38,7 +40,7 @@ function AreaEditor({ area }: { area: AreaConfig }) {
       set(saved)
       setToast('Area saved')
       if (page === area.name && (saved.archived || saved.name !== page))
-        go(saved.archived ? 'Today' : saved.name)
+        go(saved.archived ? PAGE.today : saved.name)
     })
   }
   return (
@@ -157,7 +159,7 @@ function AreaEditor({ area }: { area: AreaConfig }) {
               save({ ...draft, archived: !area.archived })
             }}
           >
-            {area.archived ? 'Restore' : 'Archive'}
+            {area.archived ? LABEL.restore : LABEL.archive}
           </button>
         </div>
         <small>Archiving hides this area for new tickets. Existing routines keep running.</small>

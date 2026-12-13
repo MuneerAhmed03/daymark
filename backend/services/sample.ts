@@ -1,3 +1,4 @@
+import { ACTION } from '../../shared/constants.ts'
 import { plan, shift, type Plan } from '../../shared/model.ts'
 import { ticketService, type Tickets } from './tickets.ts'
 import type { Store } from '../storage/store.ts'
@@ -17,18 +18,22 @@ export function seedSample(store: Store, { add, transition }: Tickets, today: st
         date: shift(today, offset),
       }),
     )
-    transition(task, { action: 'start', version: 1 }, task.date)
+    transition(task, { action: ACTION.start, version: 1 }, task.date)
     if (offset === -3) {
       transition(task, {
-        action: 'block',
+        action: ACTION.block,
         version: 2,
         note: 'Needed a worked example of BFS.',
         reason: 'Unclear next step',
       })
-      transition(task, { action: 'start', version: 3, note: 'Traced the example by hand.' }, task.date)
+      transition(
+        task,
+        { action: ACTION.start, version: 3, note: 'Traced the example by hand.' },
+        task.date,
+      )
     }
     transition(task, {
-      action: 'done',
+      action: ACTION.done,
       version: task.version,
       evidence: offset % 2 ? 'Traversal notes' : 'Workout log',
       note: offset % 2 ? 'Can now trace the queue by hand.' : 'Finished all planned sets.',
@@ -37,9 +42,9 @@ export function seedSample(store: Store, { add, transition }: Tickets, today: st
   const make = (area: Plan['area'], title: string, next: string, time: string, goal = '', link = '') =>
     add(plan.parse({ title, area, date: today, next, time, goal, link }))
   const first = make('Food', 'Prep breakfast & lunch', 'Pack lunch for the day', '08:00')
-  transition(first, { action: 'start', version: 1 })
+  transition(first, { action: ACTION.start, version: 1 })
   transition(first, {
-    action: 'done',
+    action: ACTION.done,
     version: 2,
     evidence: 'Two meals prepared',
     note: 'Packed lunch before heading out.',
@@ -52,7 +57,7 @@ export function seedSample(store: Store, { add, transition }: Tickets, today: st
     'Solve one problem and explain when to shrink the window.',
     'https://leetcode.com/problems/longest-substring-without-repeating-characters/',
   )
-  transition(active, { action: 'start', version: 1 })
+  transition(active, { action: ACTION.start, version: 1 })
   make('Study', 'Read System Design · Chapter 4', 'Open the chapter on consistent hashing.', '11:00')
   make('Gym', 'Push day workout', 'Pack your gym bag and water bottle.', '17:30')
   make('Social', 'Dinner with friends', 'Confirm the reservation.', '20:00')

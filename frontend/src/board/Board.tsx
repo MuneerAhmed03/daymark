@@ -1,11 +1,11 @@
+import { DIALOG } from '../constants'
+import { STATUS } from '../../../shared/constants'
 import { useState } from 'react'
-import { CircleDashed, CircleCheck, LoaderCircle, Ban, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { type Ticket } from '../../../shared/model'
 import { Card } from './Card'
 import { useWorkspace } from '../workspace'
-import { allows, stageOf, stages, type Stage } from './stages'
-
-const symbols = [CircleDashed, LoaderCircle, Ban, CircleCheck]
+import { symbols, allows, stageOf, stages, type Stage } from './stages'
 
 export function Board() {
   const { rows, day, today, open, moveTo, busy, setToast } = useWorkspace()
@@ -23,7 +23,9 @@ export function Board() {
     if (historical || busy || stageOf(ticket) === target) return
     if (!allows(ticket, target)) {
       setToast(
-        ticket.status === 'Done' ? 'Move to To do to reopen first' : 'Start or resume before finishing',
+        ticket.status === STATUS.done
+          ? 'Move to To do to reopen first'
+          : 'Start or resume before finishing',
       )
       return
     }
@@ -39,7 +41,7 @@ export function Board() {
         }}
       >
         {stages.map((stage, index) => {
-          const Icon = symbols[index]
+          const Icon = symbols[stage]
           const cards = rows.filter((ticket) => stageOf(ticket) === stage)
           const hovering = drag && stage === over
           return (
@@ -64,7 +66,7 @@ export function Board() {
                 <h2>{stage}</h2>
                 <span>{cards.length}</span>
                 {index === 0 && (
-                  <button aria-label="Add to To do" onClick={() => open('New ticket')}>
+                  <button aria-label="Add to To do" onClick={() => open(DIALOG.newTicket)}>
                     <Plus />
                   </button>
                 )}

@@ -1,9 +1,10 @@
+import { REASON_KIND } from '../../shared/constants.ts'
 import { z } from 'zod'
 import Papa from 'papaparse'
 import { configure } from './preferences.ts'
 import { newTicket, change, date, routine } from '../../shared/model.ts'
 import { summarize } from '../../shared/reports.ts'
-import { fail } from '../errors.ts'
+import { fail, NOT_FOUND } from '../errors.ts'
 import type { Workspace } from '../services/workspace.ts'
 
 export function route(
@@ -34,9 +35,9 @@ export function route(
         ticket: z.toJSONSchema(newTicket.extend({ area }), { io: 'input' }),
         change: z.toJSONSchema(
           change.extend({
-            reason: labels('block'),
-            skipReason: labels('skip'),
-            switchReason: labels('switch'),
+            reason: labels(REASON_KIND.block),
+            skipReason: labels(REASON_KIND.skip),
+            switchReason: labels(REASON_KIND.switch),
           }),
           { io: 'input' },
         ),
@@ -71,10 +72,10 @@ export function route(
     const match = path.match(/^\/tickets\/(\d+)\/actions$/)
     if (match)
       return transition(
-        workspace.find(Number(match[1])) ?? fail('Ticket missing', 404),
+        workspace.find(Number(match[1])) ?? fail(NOT_FOUND.ticket, 404),
         change.parse(body),
       )
     return configure(workspace, path, body)
   }
-  fail('Route not found', 404)
+  fail(NOT_FOUND.route, 404)
 }

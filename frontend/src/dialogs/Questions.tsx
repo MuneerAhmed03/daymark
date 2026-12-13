@@ -1,3 +1,5 @@
+import { LABEL } from '../constants'
+import { DEFAULT_LABEL } from '../../../shared/constants'
 import { useState } from 'react'
 import type { Question } from '../../../shared/preferences'
 import { useWorkspace } from '../workspace'
@@ -14,7 +16,7 @@ export function Questions({ inline = false }: { inline?: boolean }) {
   const [selected, select] = useState<number>(),
     [draft, setDraft] = useState<Omit<Question, 'id'> & { id?: number }>()
   const active = list.find((q) => q.id === selected) ?? list[0]
-  const prompt = active?.text ?? 'Reflection'
+  const prompt = active?.text ?? DEFAULT_LABEL.reflection
   const edit = (q?: Question) =>
     setDraft(q ?? { text: '', areaId: inline && area && !area.archived ? area.id : null })
   return (
@@ -36,7 +38,7 @@ export function Questions({ inline = false }: { inline?: boolean }) {
           >
             {list.map((q) => (
               <option key={q.id} value={q.id}>
-                {state.areaConfigs.find((a) => a.id === q.areaId)?.name ?? 'All'} · {q.text}
+                {state.areaConfigs.find((a) => a.id === q.areaId)?.name ?? LABEL.all} · {q.text}
               </option>
             ))}
           </select>
@@ -118,7 +120,7 @@ export function Questions({ inline = false }: { inline?: boolean }) {
               Save question
             </button>
             <button type="button" onClick={() => setDraft(undefined)}>
-              Cancel
+              {LABEL.cancel}
             </button>
           </div>
         </div>

@@ -1,3 +1,5 @@
+import { LABEL } from './constants'
+import { PAGE } from '../../shared/constants'
 import { LockKeyhole } from 'lucide-react'
 
 import { bindWorkspace, useController, Workspace } from './workspace'
@@ -13,7 +15,7 @@ import { Modal } from './dialogs/Modal'
 export function App() {
   const controller = useController()
   const { state, error, run, refresh, sidebar, setSidebar, page, modal, toast } = controller
-  if (error === 'Sign in')
+  if (error === LABEL.signIn)
     return (
       <main>
         <form
@@ -27,7 +29,7 @@ export function App() {
           <LockKeyhole />
           <h2>Open Daymark</h2>
           <input name="token" type="password" required placeholder="Server token" />
-          <button className="primary">Sign in</button>
+          <button className="primary">{LABEL.signIn}</button>
         </form>
       </main>
     )
@@ -39,14 +41,14 @@ export function App() {
         <Sidebar />
         <div className="body">
           <Header />
-          <main className={page === 'Today' ? 'todayPage' : ''}>
+          <main className={page === PAGE.today ? 'todayPage' : ''}>
             {error && !modal && <p className="error">{error}</p>}
             <Heading />
-            {page === 'Today' || page === 'Planner' ? (
+            {page === PAGE.today || page === PAGE.planner ? (
               <Day key={page} />
-            ) : page === 'Reports' ? (
+            ) : page === PAGE.reports ? (
               <Reports />
-            ) : page === 'Routines' ? (
+            ) : page === PAGE.routines ? (
               <Routines />
             ) : (
               <Search key={page} />

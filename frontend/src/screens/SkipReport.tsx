@@ -1,3 +1,5 @@
+import { DIALOG, LABEL } from '../constants'
+import { STEP } from '../../../shared/constants'
 import { type summarize } from '../../../shared/reports'
 import { key } from '../../../shared/model'
 import { display } from '../format'
@@ -17,8 +19,8 @@ export function SkipReport({ skips }: { skips: Skips }) {
         return (
           <details key={reason ?? 'legacy'}>
             <summary>
-              {reason ?? 'Reason not recorded'} · {items.length} ·{' '}
-              {items.filter((item) => item.smallStep === 'Yes').length} tried a first step
+              {reason ?? LABEL.noReason} · {items.length} ·{' '}
+              {items.filter((item) => item.smallStep === STEP.yes).length} tried a first step
             </summary>
             {items.map((item) => (
               <button
@@ -26,7 +28,7 @@ export function SkipReport({ skips }: { skips: Skips }) {
                 className="note"
                 onClick={() =>
                   open(
-                    'Ticket',
+                    DIALOG.ticket,
                     tickets.find((ticket) => ticket.id === item.id),
                   )
                 }

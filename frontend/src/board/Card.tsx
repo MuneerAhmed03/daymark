@@ -1,3 +1,5 @@
+import { DIALOG } from '../constants'
+import { STATUS, ACTION, DEFAULT_LABEL } from '../../../shared/constants'
 import { useRef } from 'react'
 import { GripVertical, Pin, Clock3, Repeat2 } from 'lucide-react'
 import { key, type Ticket } from '../../../shared/model'
@@ -23,8 +25,8 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
   const { Icon, style } = appearance(state.areaConfigs.find((a) => a.name === ticket.area))
   const stage = stageOf(ticket)
   const block =
-    ticket.status === 'Blocked'
-      ? ticket.history.findLast((entry) => entry.action === 'block')
+    ticket.status === STATUS.blocked
+      ? ticket.history.findLast((entry) => entry.action === ACTION.block)
       : undefined
   const detail = block?.note || ticket.resume || ticket.next || ticket.goal
   function laneAt(left: number, top: number) {
@@ -45,7 +47,7 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
       <div className="cardMeta">
         <span className="areaTag" style={style}>
           <Icon />
-          {ticket.area || 'Uncategorized'}
+          {ticket.area || DEFAULT_LABEL.area}
         </span>
         {ticket.routineId && <Repeat2 />}
         {pin === ticket && <Pin aria-label="Pinned" />}
@@ -80,10 +82,10 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
         )}
         <TicketMenu ticket={ticket} />
       </div>
-      <button className="cardBody" onClick={() => open('Ticket', ticket)}>
+      <button className="cardBody" onClick={() => open(DIALOG.ticket, ticket)}>
         <strong>{ticket.title}</strong>
         {block && <span className="reason">{block.reason}</span>}
-        {detail && stage !== 'Done' && <span className="detail">{detail}</span>}
+        {detail && stage !== STATUS.done && <span className="detail">{detail}</span>}
       </button>
       <div className="cardFoot">
         <span>{key(ticket.id)}</span>

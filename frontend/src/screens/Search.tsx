@@ -1,3 +1,5 @@
+import { statusLabel, LABEL } from '../constants'
+import { PAGE } from '../../../shared/constants'
 import { NeedsReview } from './NeedsReview'
 import { useState } from 'react'
 
@@ -10,16 +12,16 @@ export function Search() {
   const { page, tickets, today, inbox } = useWorkspace()
   const { section } = useTicketList()
   const [query, setQuery] = useState(''),
-    [filter, setFilter] = useState('All')
+    [filter, setFilter] = useState<string>(LABEL.all)
   const results = tickets
     .filter(
       (ticket) =>
-        (page === 'Inbox'
+        (page === PAGE.inbox
           ? inbox.includes(ticket)
-          : page === 'History'
+          : page === PAGE.history
             ? ticket.date <= today || ticket.version > 1
             : ticket.area === page) &&
-        (filter === 'All' || filter === ticket.status) &&
+        (filter === LABEL.all || filter === ticket.status) &&
         [
           key(ticket.id),
           ticket.title,
@@ -34,14 +36,14 @@ export function Search() {
           .includes(query.toLowerCase()),
     )
     .sort((left, right) =>
-      page === 'History'
+      page === PAGE.history
         ? right.history.at(-1)!.at.localeCompare(left.history.at(-1)!.at)
         : sort(left, right),
     )
 
   return (
     <>
-      {page === 'History' && <NeedsReview />}
+      {page === PAGE.history && <NeedsReview />}
       <div className="tools">
         <input
           placeholder="Search tickets or notes…"
@@ -49,9 +51,9 @@ export function Search() {
           onChange={(event) => setQuery(event.target.value)}
         />
         <select aria-label="Status" value={filter} onChange={(event) => setFilter(event.target.value)}>
-          {['All', ...new Set(tickets.map((ticket) => ticket.status))].map((value) => (
+          {[LABEL.all, ...new Set(tickets.map((ticket) => ticket.status))].map((value) => (
             <option key={value} value={value}>
-              {value === 'Planned' ? 'To do' : value}
+              {statusLabel(value)}
             </option>
           ))}
         </select>

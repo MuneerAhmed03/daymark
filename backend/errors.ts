@@ -1,3 +1,9 @@
+export const NOT_FOUND = {
+  route: 'Route not found',
+  ticket: 'Ticket missing',
+  question: 'Question missing',
+} as const
+
 export class RequestError extends Error {
   readonly status: number
 

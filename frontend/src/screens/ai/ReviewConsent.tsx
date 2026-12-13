@@ -1,3 +1,4 @@
+import { LABEL } from '../../constants'
 import { useEffect, useRef, useState } from 'react'
 import type {
   ReviewConfig,
@@ -101,7 +102,7 @@ export function ReviewConsent({
                 : 'Preview data'}
           </button>
           <button type="button" onClick={close}>
-            {busy && preview ? 'Close' : 'Cancel'}
+            {busy && preview ? 'Close' : LABEL.cancel}
           </button>
         </div>
       </form>

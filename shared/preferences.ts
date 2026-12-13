@@ -1,3 +1,4 @@
+import { PAGE, DEFAULT_LABEL, reasonKinds } from './constants.ts'
 import { z } from 'zod'
 
 export const iconNames = [
@@ -34,16 +35,14 @@ export const colors = [
   '#926182',
   '#466674',
 ]
+const reservedNames = new Set<string>([...Object.values(PAGE), DEFAULT_LABEL.area])
 export const areaName = z
   .string()
   .trim()
   .min(1)
   .max(40)
   .refine(
-    (name) =>
-      !['Today', 'Inbox', 'Planner', 'Routines', 'History', 'Reports', 'Uncategorized'].includes(
-        name,
-      ) && !Object.hasOwn(Object.prototype, name),
+    (name) => !reservedNames.has(name) && !Object.hasOwn(Object.prototype, name),
     'Choose a different area name',
   )
 export const areaOptions = z.strictObject({
@@ -62,7 +61,7 @@ export type AreaConfig = z.infer<typeof areaOptions> & { id: string }
 export const questionText = z.string().trim().min(1).max(240)
 export const question = z.strictObject({ text: questionText, areaId: z.string().nullable() })
 export const reasonText = z.string().trim().min(1).max(100)
-export const catalog = z.enum(['block', 'skip', 'switch'])
+export const catalog = z.enum(reasonKinds)
 export const reason = z.strictObject({
   kind: catalog,
   text: reasonText,

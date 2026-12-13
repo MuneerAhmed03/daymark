@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { areaName, areaOptions, preferences, question, reason } from '../../shared/preferences.ts'
 
 import type { Workspace } from '../services/workspace.ts'
-import { fail } from '../errors.ts'
+import { fail, NOT_FOUND } from '../errors.ts'
 const id = z.number().int().positive()
 export function configure(workspace: Workspace, path: string, body: unknown) {
   switch (path) {
@@ -27,6 +27,6 @@ export function configure(workspace: Workspace, path: string, body: unknown) {
       return workspace.saveReason(data, key)
     }
     default:
-      fail('Route not found', 404)
+      fail(NOT_FOUND.route, 404)
   }
 }

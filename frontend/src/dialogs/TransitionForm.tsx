@@ -1,11 +1,14 @@
+import { DIALOG, transitionActions } from '../constants'
+import { ACTION, REASON_KIND } from '../../../shared/constants'
 import { Questions } from './Questions'
-import { Change, smallStepAnswers } from '../../../shared/model'
+import { smallStepAnswers } from '../../../shared/model'
 import { display } from '../format'
 import { useWorkspace } from '../workspace'
 import { SkipFields } from './SkipFields'
 export function TransitionForm() {
   const { current, modal, state, labels, act, open, busy } = useWorkspace()
-  if (!current) return null
+  if (!current || !Object.hasOwn(transitionActions, modal)) return null
+  const action = transitionActions[modal as keyof typeof transitionActions]
   return (
     <form
       onSubmit={(event) => {
@@ -13,7 +16,6 @@ export function TransitionForm() {
         const fields = Object.fromEntries(new FormData(event.currentTarget))
         for (const name of ['smallStep', 'switchReason', 'interruptedBy', 'resolution'])
           if (!fields[name]) delete fields[name]
-        const action = modal.toLowerCase() as Change['action']
         act(
           current,
           {
@@ -27,8 +29,10 @@ export function TransitionForm() {
       }}
     >
       <h3>{current.title}</h3>
-      {current.date && ['Skip', 'Done'].includes(modal) && <p>{display(current.date)}</p>}
-      {modal === 'Done' && (
+      {current.date && (action === ACTION.skip || action === ACTION.done) && (
+        <p>{display(current.date)}</p>
+      )}
+      {action === ACTION.done && (
         <>
           <label>
             Evidence · required
@@ -69,7 +73,7 @@ export function TransitionForm() {
           </details>
         </>
       )}
-      {modal === 'Block' && (
+      {action === ACTION.block && (
         <>
           <label>
             Reason
@@ -77,7 +81,7 @@ export function TransitionForm() {
               <option value="" disabled>
                 Choose a blocker
               </option>
-              {labels('block').map((reason) => (
+              {labels(REASON_KIND.block).map((reason) => (
                 <option key={reason}>{reason}</option>
               ))}
             </select>
@@ -93,20 +97,20 @@ export function TransitionForm() {
           </label>
         </>
       )}
-      {modal === 'Block' && (
+      {action === ACTION.block && (
         <label>
           Where should you pick this up?
           <input name="resume" defaultValue={current.resume || current.next} />
         </label>
       )}
-      {modal === 'Block' && (
+      {action === ACTION.block && (
         <details>
           <summary>Interruption details (optional)</summary>
           <label>
             Interruption (optional)
             <select name="switchReason">
               <option value="">None</option>
-              {labels('switch').map((r) => (
+              {labels(REASON_KIND.switch).map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </select>
@@ -126,17 +130,17 @@ export function TransitionForm() {
           </label>
         </details>
       )}
-      {modal === 'Unblock' && (
+      {action === ACTION.unblock && (
         <>
-          <p>{current.history.findLast((entry) => entry.action === 'block')?.note}</p>
+          <p>{current.history.findLast((entry) => entry.action === ACTION.block)?.note}</p>
           <label>
             What helped you get unstuck?
             <input name="resolution" placeholder="Optional" />
           </label>
         </>
       )}
-      {modal === 'Skip' && <SkipFields />}
-      {modal === 'Cancel' && (
+      {action === ACTION.skip && <SkipFields />}
+      {action === ACTION.cancel && (
         <label>
           This removes the ticket from planned totals.
           <textarea name="note" placeholder="Optional context" />
@@ -144,13 +148,13 @@ export function TransitionForm() {
       )}
       <div className="actions">
         <button className="primary" disabled={busy}>
-          {modal === 'Done'
+          {action === ACTION.done
             ? 'Save & mark done'
-            : modal === 'Skip'
+            : action === ACTION.skip
               ? 'Save & mark skipped'
               : `Confirm ${modal.toLowerCase()}`}
         </button>
-        <button type="button" onClick={() => open('Ticket', current)}>
+        <button type="button" onClick={() => open(DIALOG.ticket, current)}>
           Back
         </button>
       </div>

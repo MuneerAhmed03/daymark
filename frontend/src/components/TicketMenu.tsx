@@ -1,22 +1,12 @@
+import { DIALOG, LABEL } from '../constants'
+import { STATUS } from '../../../shared/constants'
 import { useId, useRef } from 'react'
-import {
-  Ellipsis,
-  Pin,
-  PinOff,
-  CircleDashed,
-  LoaderCircle,
-  Ban,
-  CircleCheck,
-  SkipForward,
-  MessageSquare,
-  ListX,
-} from 'lucide-react'
+import { Ellipsis, Pin, PinOff, SkipForward, MessageSquare, ListX } from 'lucide-react'
 import { closed, isPast, type Ticket } from '../../../shared/model'
-import { allows, stages } from '../board/stages'
+import { symbols, allows, stages } from '../board/stages'
 import { useWorkspace } from '../workspace'
 import './ticketMenu.css'
 
-const symbols = { 'To do': CircleDashed, 'In progress': LoaderCircle, Blocked: Ban, Done: CircleCheck }
 export function TicketMenu({ ticket, stay = false }: { ticket: Ticket; stay?: boolean }) {
   const { busy, open, moveTo, today, pin, togglePin } = useWorkspace()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -60,14 +50,14 @@ export function TicketMenu({ ticket, stay = false }: { ticket: Ticket; stay?: bo
             return (
               <button type="button" key={stage} onClick={() => moveTo(ticket, stage, stay)}>
                 <Icon />
-                {stage === 'To do' && final ? 'Reopen in To do' : stage}
+                {stage === LABEL.todo && final ? 'Reopen in To do' : stage}
               </button>
             )
           })}
         {!final && (
           <>
-            {ticket.status === 'Blocked' && !past && (
-              <button type="button" onClick={() => open('Unblock', ticket)}>
+            {ticket.status === STATUS.blocked && !past && (
+              <button type="button" onClick={() => open(DIALOG.unblock, ticket)}>
                 <MessageSquare />
                 Unblock with note
               </button>
@@ -80,12 +70,12 @@ export function TicketMenu({ ticket, stay = false }: { ticket: Ticket; stay?: bo
               </button>
             )}
             {ticket.date && (
-              <button type="button" onClick={() => open('Skip', ticket)}>
+              <button type="button" onClick={() => open(DIALOG.skip, ticket)}>
                 <SkipForward />
-                Skip
+                {DIALOG.skip}
               </button>
             )}
-            <button type="button" onClick={() => open('Cancel', ticket)}>
+            <button type="button" onClick={() => open(DIALOG.cancel, ticket)}>
               <ListX />
               Cancel ticket
             </button>

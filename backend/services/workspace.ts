@@ -1,5 +1,5 @@
 import { horizon } from '../limits.ts'
-import { fail } from '../errors.ts'
+import { fail, NOT_FOUND } from '../errors.ts'
 import { closed, type State } from '../../shared/model.ts'
 import type { Store } from '../storage/store.ts'
 import { ticketService } from './tickets.ts'
@@ -45,7 +45,7 @@ export function openWorkspace(store: Store, today: string, zone: string, demo: b
     saveReason: store.saveReason,
     setFocus(id: number | null) {
       if (id !== null) {
-        const ticket = store.find(id) ?? fail('Ticket missing', 404)
+        const ticket = store.find(id) ?? fail(NOT_FOUND.ticket, 404)
         if (ticket.date !== today || closed.includes(ticket.status))
           fail('Choose an open ticket for today.')
       }

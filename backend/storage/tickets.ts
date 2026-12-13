@@ -1,3 +1,4 @@
+import { ACTION } from '../../shared/constants.ts'
 import { and, eq, gt, inArray, between, or, type SQL } from 'drizzle-orm'
 import type { NodeSQLiteDatabase } from 'drizzle-orm/node-sqlite'
 import { shift, type Entry, type Ticket } from '../../shared/model.ts'
@@ -78,7 +79,7 @@ export function ticketRepository(
       .from(events)
       .where(
         and(
-          inArray(events.action, ['done', 'partial']),
+          inArray(events.action, [ACTION.done, ACTION.partial]),
           between(events.at, shift(from, -1), shift(to, 2)),
         ),
       )

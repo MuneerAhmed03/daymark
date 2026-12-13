@@ -9,7 +9,7 @@ import {
   type Settings,
 } from '../../shared/preferences.ts'
 import { areaTable, questions, reasonTable, meta } from './schema.ts'
-import { fail } from '../errors.ts'
+import { fail, NOT_FOUND } from '../errors.ts'
 
 function pick<T>(choices: readonly T[], used: T[]) {
   const remaining = choices.filter((v) => !used.includes(v))
@@ -116,12 +116,12 @@ export function preferenceStore(db: NodeSQLiteDatabase) {
       checkScope(data.areaId)
       return id
         ? (db.update(questions).set(data).where(eq(questions.id, id)).returning().get() ??
-            fail('Question missing', 404))
+            fail(NOT_FOUND.question, 404))
         : db.insert(questions).values(data).returning().get()
     },
     deleteQuestion: (id: number) =>
       db.delete(questions).where(eq(questions.id, id)).returning().get() ??
-      fail('Question missing', 404),
+      fail(NOT_FOUND.question, 404),
     saveReason: (data: Omit<Reason, 'id'>, id?: number) => {
       const list = reasons().filter((r) => r.kind === data.kind)
       if (list.some((r) => r.id !== id && r.text === data.text)) fail('Reason already exists', 409)

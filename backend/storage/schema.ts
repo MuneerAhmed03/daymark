@@ -1,3 +1,4 @@
+import { STATUS, reasonKinds, HISTORY } from '../../shared/constants.ts'
 import { sql } from 'drizzle-orm'
 import {
   sqliteTable,
@@ -31,7 +32,7 @@ export const reasonTable = sqliteTable(
   'reasons',
   {
     id: integer().primaryKey({ autoIncrement: true }),
-    kind: text({ enum: ['block', 'skip', 'switch'] }).notNull(),
+    kind: text({ enum: reasonKinds }).notNull(),
     text: text().notNull(),
     archived: integer({ mode: 'boolean' }).notNull(),
   },
@@ -79,16 +80,16 @@ export const tickets = sqliteTable(
   ],
 )
 // Old events keep their exact action and statuses after an upgrade.
-const eventActions = ['created', 'pause', ...actions] as const
+const eventActions = [HISTORY.created, HISTORY.pause, ...actions] as const
 const historicalStates = [
-  'Planned',
-  'In progress',
-  'Paused',
-  'Blocked',
-  'Done',
-  'Partial',
-  'Skipped',
-  'Cancelled',
+  STATUS.planned,
+  STATUS.inProgress,
+  HISTORY.paused,
+  STATUS.blocked,
+  STATUS.done,
+  STATUS.partial,
+  STATUS.skipped,
+  STATUS.cancelled,
 ] as const
 export const events = sqliteTable(
   'ticket_events',

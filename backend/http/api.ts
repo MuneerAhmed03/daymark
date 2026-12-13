@@ -1,3 +1,4 @@
+import { WORKSPACE } from '../../shared/constants.ts'
 import type { IncomingHttpHeaders } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { transaction } from '../storage/database.ts'
@@ -17,7 +18,7 @@ export function createApi(personal: DatabaseSync, sample: DatabaseSync, zone: st
 
   return async (url: URL, method: string, headers: IncomingHttpHeaders, raw: string) => {
     const body: unknown = raw ? JSON.parse(raw) : {}
-    const demo = headers['x-workspace'] === 'sample'
+    const demo = headers['x-workspace'] === WORKSPACE.sample
     const db = demo ? sample : personal
     const today = formatter.format(new Date())
     const workspace = () => openWorkspace(createStore(db), today, zone, demo)

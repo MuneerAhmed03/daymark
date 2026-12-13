@@ -1,3 +1,5 @@
+import { statusLabel, FIELD } from '../constants'
+import { ACTION } from '../../../shared/constants'
 import { useRef, useState } from 'react'
 import { Check, X, Pencil } from 'lucide-react'
 import { closed, plan, type Ticket } from '../../../shared/model'
@@ -7,13 +9,6 @@ import { display, clock } from '../format'
 import './ticketPlan.css'
 
 type Field = 'title' | 'next' | 'goal' | 'why' | 'resume'
-const labels = {
-  title: 'Title',
-  next: 'First action',
-  goal: 'Done when',
-  why: 'Why this matters',
-  resume: 'Next step',
-}
 export function TicketPlan({ ticket }: { ticket: Ticket }) {
   const { act, busy, setError } = useWorkspace()
   const [editing, edit] = useState<Field>()
@@ -28,7 +23,7 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
     act(
       ticket,
       {
-        action: 'edit',
+        action: ACTION.edit,
         plan: result.data,
         ...('resume' in updates ? { resume: String(updates.resume) } : {}),
       },
@@ -37,7 +32,7 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
   }
   function field(name: Field) {
     const title = name === 'title',
-      label = labels[name],
+      label = FIELD[name],
       value = ticket[name]
     if (!writable) return value || null
     if (editing !== name)
@@ -103,18 +98,18 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
   }
   return (
     <div className="ticket">
-      <span className="badge">{ticket.status === 'Planned' ? 'To do' : ticket.status}</span>{' '}
-      {display(ticket.date)} {clock(ticket.time)}
+      <span className="badge">{statusLabel(ticket.status)}</span> {display(ticket.date)}{' '}
+      {clock(ticket.time)}
       <h2>{field('title')}</h2>
       {(ticket.resume || ticket.next || writable) && (
         <div className="callout">
-          <strong>{ticket.resume ? 'Next step' : 'First action'}</strong>
+          <strong>{ticket.resume ? FIELD.resume : FIELD.next}</strong>
           <p>{field(ticket.resume ? 'resume' : 'next')}</p>
         </div>
       )}
       {(ticket.goal || writable) && (
         <p className="planLine">
-          <strong>Done when:</strong> {field('goal')}
+          <strong>{FIELD.goal}:</strong> {field('goal')}
         </p>
       )}
       {ticket.why && (
@@ -140,30 +135,30 @@ export function TicketPlan({ ticket }: { ticket: Ticket }) {
               <AreaField />
               {!ticket.date && (
                 <label>
-                  Date
+                  {FIELD.date}
                   <input name="date" type="date" />
                 </label>
               )}
               <label>
-                Time
+                {FIELD.time}
                 <input type="time" name="time" defaultValue={ticket.time} />
               </label>
             </div>
             {ticket.resume && (
               <label>
-                First action
+                {FIELD.next}
                 <input name="next" defaultValue={ticket.next} maxLength={4000} />
               </label>
             )}
             {!ticket.why && (
               <label>
-                Why this matters
+                {FIELD.why}
                 <input name="why" maxLength={4000} />
               </label>
             )}
             <div className="fields">
               <label>
-                Resource link
+                {FIELD.link}
                 <input type="url" name="link" defaultValue={ticket.link} />
               </label>
               <label>

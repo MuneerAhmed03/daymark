@@ -1,3 +1,5 @@
+import { DIALOG, LABEL, FIELD } from '../constants'
+import { PAGE } from '../../../shared/constants'
 import { AreaField } from './AreaField'
 import { weekday } from '../../../shared/model'
 
@@ -8,6 +10,8 @@ import { useWorkspace } from '../workspace'
 
 export function PlanForm() {
   const { modal, page, day, run, refresh, open, setToast, busy } = useWorkspace()
+  const routine = modal === DIALOG.newRoutine
+  const capture = modal === DIALOG.capture
   return (
     <form
       onSubmit={(event) => {
@@ -16,7 +20,6 @@ export function PlanForm() {
         const input = Object.fromEntries(form)
         delete input.days
         run(async () => {
-          const routine = modal === 'New routine'
           await request(
             routine ? 'routines' : 'tickets',
             routine
@@ -25,36 +28,36 @@ export function PlanForm() {
           )
           await refresh()
           open()
-          setToast(routine ? 'Routine created' : input.date ? 'Ticket created' : 'Saved to Inbox')
+          setToast(routine ? 'Routine created' : input.date ? 'Ticket created' : LABEL.savedToInbox)
         })
       }}
     >
       <label>
-        {modal === 'Quick capture' ? 'Save a thought for later' : 'Title'}
+        {capture ? 'Save a thought for later' : FIELD.title}
         <input
           autoFocus
           name="title"
           maxLength={180}
           required
           pattern=".*\S.*"
-          placeholder={modal === 'Quick capture' ? 'Remember to…' : 'What do you want to do?'}
+          placeholder={capture ? 'Remember to…' : 'What do you want to do?'}
         />
       </label>
-      {modal !== 'Quick capture' && (
+      {!capture && (
         <>
           <div className="fields">
             <AreaField />
             <label>
-              {modal === 'New routine' ? 'Start date' : 'Date'}
+              {routine ? 'Start date' : FIELD.date}
               <input
                 name="date"
-                required={modal === 'New routine'}
+                required={routine}
                 type="date"
-                defaultValue={page === 'Inbox' && modal !== 'New routine' ? '' : day}
+                defaultValue={page === PAGE.inbox && !routine ? '' : day}
               />
             </label>
           </div>
-          {modal === 'New routine' && (
+          {routine && (
             <div className="days">
               {weekdays.map((name, index) => (
                 <label key={name}>
@@ -73,30 +76,30 @@ export function PlanForm() {
             <summary>More details</summary>
             <div className="editor">
               <label>
-                Time
+                {FIELD.time}
                 <input name="time" type="time" />
               </label>
-              {modal !== 'New routine' && (
+              {!routine && (
                 <label className="inline">
                   <input type="checkbox" name="unplanned" />
-                  Unplanned work that came up
+                  {LABEL.adhoc}
                 </label>
               )}
               <label>
-                First action
+                {FIELD.next}
                 <input name="next" maxLength={4000} placeholder="Start with one concrete step" />
               </label>
               <label>
-                Done when
+                {FIELD.goal}
                 <input name="goal" maxLength={4000} placeholder="What will you have accomplished?" />
               </label>
               <label>
-                Why this matters
+                {FIELD.why}
                 <input name="why" maxLength={4000} />
               </label>
               <div className="fields">
                 <label>
-                  Resource link
+                  {FIELD.link}
                   <input name="link" type="url" pattern="https?://.+" placeholder="https://…" />
                 </label>
                 <label>
@@ -109,11 +112,7 @@ export function PlanForm() {
         </>
       )}
       <button disabled={busy} className="primary">
-        {modal === 'Quick capture'
-          ? 'Save to Inbox'
-          : modal === 'New routine'
-            ? 'Create routine'
-            : 'Create ticket'}
+        {capture ? LABEL.saveToInbox : routine ? 'Create routine' : 'Create ticket'}
       </button>
     </form>
   )

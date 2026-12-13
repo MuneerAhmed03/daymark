@@ -1,3 +1,4 @@
+import { LABEL, workPatternSummary } from '../constants'
 import type { patterns } from '../../../shared/patterns'
 import { key } from '../../../shared/model'
 
@@ -13,7 +14,7 @@ export function Patterns({ data }: { data: ReturnType<typeof patterns> }) {
           .join(' · ')}
       </p>
       <p>
-        {unplanned} marked unplanned · {switches.length} recorded switches
+        {workPatternSummary(unplanned, switches.length)}
         {unknownPlan > 0 && ` · ${unknownPlan} without planning data`}
       </p>
       {switches.length > 0 && (
@@ -21,8 +22,8 @@ export function Patterns({ data }: { data: ReturnType<typeof patterns> }) {
           <summary>Task switches</summary>
           {switches.map((item, index) => (
             <p key={index}>
-              {key(item.from)} → {item.to ? key(item.to) : 'Interruption'} ·{' '}
-              {item.reason || 'Reason not recorded'}
+              {key(item.from)} → {item.to ? key(item.to) : LABEL.interruption} ·{' '}
+              {item.reason || LABEL.noReason}
             </p>
           ))}
         </details>

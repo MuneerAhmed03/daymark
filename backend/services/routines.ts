@@ -1,3 +1,4 @@
+import { ACTION } from '../../shared/constants.ts'
 import { horizon, backdate } from '../limits.ts'
 import type { Store } from '../storage/store.ts'
 import { fail } from '../errors.ts'
@@ -29,7 +30,7 @@ export function routineService(store: Store, tickets: Tickets, today: string) {
     rule.enabled = false
     store.saveRoutine(rule)
     for (const ticket of store.future(id, today))
-      tickets.transition(ticket, { version: 1, action: 'cancel', note: 'Routine stopped' })
+      tickets.transition(ticket, { version: 1, action: ACTION.cancel, note: 'Routine stopped' })
     return rule
   }
   return { generate, create, stop }

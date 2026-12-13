@@ -1,3 +1,4 @@
+import { PAGE } from '../../shared/constants'
 import type { AreaConfig } from '../../shared/preferences'
 import {
   Circle,
@@ -29,12 +30,12 @@ import {
 } from 'lucide-react'
 
 export const nav = {
-  Today: Sun,
-  Inbox,
-  Planner: CalendarDays,
-  Routines: Repeat2,
-  History,
-  Reports: ChartNoAxesColumn,
+  [PAGE.today]: Sun,
+  [PAGE.inbox]: Inbox,
+  [PAGE.planner]: CalendarDays,
+  [PAGE.routines]: Repeat2,
+  [PAGE.history]: History,
+  [PAGE.reports]: ChartNoAxesColumn,
 }
 export type Page = string
 export const icons = {

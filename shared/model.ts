@@ -1,3 +1,4 @@
+import { DEFAULT_LABEL, states, actions, smallStepAnswers, finalStates, HISTORY } from './constants.ts'
 import { z } from 'zod'
 import {
   areaName,
@@ -14,7 +15,7 @@ export const switchReasons = [
   'Changed priority',
   'Distraction',
   'Planned switch',
-  'Other',
+  DEFAULT_LABEL.other,
 ] as const
 export const reasons = [
   'Unclear next step',
@@ -25,7 +26,7 @@ export const reasons = [
   'Low energy',
   'Schedule conflict',
   'Hard to start',
-  'Other',
+  DEFAULT_LABEL.other,
 ] as const
 export const skipReasons = [
   'Unplanned work came up',
@@ -34,19 +35,10 @@ export const skipReasons = [
   'I chose a different priority',
   'I wasn’t sure how to start',
   'Something I needed was unavailable',
-  'Other',
+  DEFAULT_LABEL.other,
 ] as const
-export const smallStepAnswers = ['Yes', 'No', 'I couldn’t'] as const
-export const states = [
-  'Planned',
-  'In progress',
-  'Blocked',
-  'Done',
-  'Partial',
-  'Skipped',
-  'Cancelled',
-] as const
-export const closed: readonly string[] = states.slice(3)
+export { states, actions, smallStepAnswers } from './constants.ts'
+export const closed: readonly string[] = finalStates
 export const date = z
   .string()
   .regex(/^\d{4}-\d\d-\d\d$/)
@@ -82,20 +74,6 @@ export const routine = plan.extend({
   days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
   date,
 })
-export const actions = [
-  'unblock',
-  'start',
-  'todo',
-  'block',
-  'done',
-  'partial',
-  'skip',
-  'cancel',
-  'reopen',
-  'comment',
-  'edit',
-  'checkpoint',
-] as const
 export const change = z.strictObject({
   action: z.enum(actions),
   version: z.number().int(),
@@ -119,7 +97,7 @@ export type Plan = z.infer<typeof plan>
 export type Routine = z.infer<typeof routine> & { id: number; enabled: boolean }
 export type Change = z.infer<typeof change>
 export type Entry = Omit<Change, 'version' | 'action'> & {
-  action: Change['action'] | 'created' | 'pause'
+  action: Change['action'] | typeof HISTORY.created | typeof HISTORY.pause
   at: string
   previousStatus?: HistoricalStatus
   newStatus: HistoricalStatus
@@ -127,7 +105,7 @@ export type Entry = Omit<Change, 'version' | 'action'> & {
   switchNote?: string
   version?: number
 }
-export type HistoricalStatus = TicketStatus | 'Paused'
+export type HistoricalStatus = TicketStatus | typeof HISTORY.paused
 export type TicketStatus = (typeof states)[number]
 export type Ticket = Plan & {
   id: number

@@ -1,3 +1,5 @@
+import { DIALOG } from '../constants'
+import { PAGE } from '../../../shared/constants'
 import { Settings2, ChevronRight, Import } from 'lucide-react'
 
 import { nav, appearance, Page } from '../navigation'
@@ -13,7 +15,7 @@ export function Sidebar() {
       <button key={name} className={page === name ? 'selected' : ''} onClick={() => go(name)}>
         <Icon style={{ color: area?.color }} />
         {name}
-        {name === 'Inbox' && inbox.length > 0 && <span className="count">{inbox.length}</span>}
+        {name === PAGE.inbox && inbox.length > 0 && <span className="count">{inbox.length}</span>}
       </button>
     )
   }
@@ -31,15 +33,15 @@ export function Sidebar() {
           {state.areas.map(navigate)}
         </nav>
         <div className="bottom">
-          <button onClick={() => open('Import')}>
+          <button onClick={() => open(DIALOG.import)}>
             <Import />
             Bulk import
           </button>
-          <button onClick={() => open('Settings')}>
+          <button onClick={() => open(DIALOG.settings)}>
             <Settings2 />
-            Settings
+            {DIALOG.settings}
           </button>
-          <button className="profile" onClick={() => open('Settings')}>
+          <button className="profile" onClick={() => open(DIALOG.settings)}>
             <span className="avatar">{sample ? 'S' : 'P'}</span>
             <span>
               {sample ? 'Sample workspace' : 'Personal workspace'}

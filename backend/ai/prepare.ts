@@ -1,3 +1,4 @@
+import { STATUS, ACTION, completionStates, completionActions } from '../../shared/constants.ts'
 import { smallStepFor } from '../../shared/patterns.ts'
 import { createHash } from 'node:crypto'
 import type { ReviewRange } from '../../shared/ai-review.ts'
@@ -24,13 +25,13 @@ Headline is a string under 150 characters. Each of the other keys is {"text":"1â
 function reviewTicket(ticket: Ticket, includeDetails: boolean, shareName: boolean) {
   const label = (value: string | undefined, list: readonly string[]) =>
     !value || includeDetails || list.includes(value) ? value : 'Custom'
-  const block = ticket.history.findLast((entry) => entry.action === 'block')
+  const block = ticket.history.findLast((entry) => entry.action === ACTION.block)
   const skip =
-    ticket.status === 'Skipped'
-      ? ticket.history.findLast((entry) => entry.action === 'skip')
+    ticket.status === STATUS.skipped
+      ? ticket.history.findLast((entry) => entry.action === ACTION.skip)
       : undefined
-  const result = ['Done', 'Partial'].includes(ticket.status)
-    ? ticket.history.findLast((entry) => entry.action === 'done' || entry.action === 'partial')
+  const result = completionStates.includes(ticket.status)
+    ? ticket.history.findLast((entry) => completionActions.includes(entry.action))
     : undefined
   return {
     id: ticket.id,
@@ -73,7 +74,7 @@ export function prepareReview(
       ticket.original >= from &&
       ticket.original <= to &&
       state.areaConfigs.find((a) => a.name === ticket.area)?.includeInReports !== false &&
-      ticket.status !== 'Cancelled',
+      ticket.status !== STATUS.cancelled,
   )
   if (!tickets.length) fail('No planned tickets in this range.', 400)
   if (tickets.length > maxTickets)
@@ -87,9 +88,9 @@ export function prepareReview(
       aiInstructions: state.settings.aiInstructions || undefined,
       totals: {
         planned: tickets.length,
-        done: tickets.filter((ticket) => ticket.status === 'Done').length,
-        partial: tickets.filter((ticket) => ticket.status === 'Partial').length,
-        skipped: tickets.filter((ticket) => ticket.status === 'Skipped').length,
+        done: tickets.filter((ticket) => ticket.status === STATUS.done).length,
+        partial: tickets.filter((ticket) => ticket.status === STATUS.partial).length,
+        skipped: tickets.filter((ticket) => ticket.status === STATUS.skipped).length,
         needsReview: open.filter((ticket) => ticket.date < state.today).length,
         stillOpen: open.filter((ticket) => ticket.date >= state.today).length,
       },

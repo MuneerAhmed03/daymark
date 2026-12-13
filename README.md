@@ -53,7 +53,7 @@ Today opens as a four-column board. Drag a card between stages, use its grip on 
 
 ## Work patterns
 
-Create additional areas in Settings. One-off tickets do not need a routine. Tick **Unplanned work that came up** for an unexpected task. When blocking, you can record a next action, an interruption reason or a related ticket. Returning to To do does not imply an interruption. Done optionally asks about trying a small first step. Skip still requires an answer.
+Create additional areas in Settings. One-off tickets do not need a routine. Tick **Adhoc** for an unexpected task. When blocking, you can record a next action, an interruption reason or a related ticket. Returning to To do does not imply an interruption. Done optionally asks about trying a small first step. Skip still requires an answer.
 
 Reports → Work patterns uses the same scheduled tickets as the area totals, including unplanned work. It shows origins, recorded switches, first starts against the schedule at the time of starting, small-step answers and routine outcomes. Answers are self-reported; missing answers are excluded. Reopening resets the current answer without deleting history. Historical planning flags and origins that cannot be recovered are unknown. Switches are grouped by the original date of the interrupted ticket, not the switch timestamp.
 

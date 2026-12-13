@@ -1,3 +1,5 @@
+import { DIALOG } from '../constants'
+import { STATUS, PAGE, DEFAULT_LABEL } from '../../../shared/constants'
 import { Repeat2, ArrowRight, Play, CircleCheck, Clock3 } from 'lucide-react'
 import { closed, isPast, key, Ticket } from '../../../shared/model'
 
@@ -11,23 +13,23 @@ export function useTicketList() {
   function row(ticket: Ticket) {
     const final = closed.includes(ticket.status),
       review = !final && isPast(ticket, today),
-      main = ticket.status === 'Planned',
-      Icon = final ? CircleCheck : review || ticket.status === 'In progress' ? ArrowRight : Play
+      main = ticket.status === STATUS.planned,
+      Icon = final ? CircleCheck : review || ticket.status === STATUS.inProgress ? ArrowRight : Play
     return (
       <div key={ticket.id} className={'row ' + (final ? 'final' : '')}>
-        <button className="rowmain" onClick={() => open('Ticket', ticket)}>
+        <button className="rowmain" onClick={() => open(DIALOG.ticket, ticket)}>
           <Area area={ticket.area} />
           <span className="text">
             <strong>{ticket.title}</strong>
             <small>
-              {key(ticket.id)} <i>·</i> {ticket.area || 'Uncategorized'}
+              {key(ticket.id)} <i>·</i> {ticket.area || DEFAULT_LABEL.area}
               {ticket.routineId && <Repeat2 size={14} />}
             </small>
           </span>
         </button>
         {!main && <span className={'badge ' + ticket.status.split(' ')[0]}>{ticket.status}</span>}
         <span className="when">
-          {page === 'History' || state.areas.includes(page) || ticket.date !== day ? (
+          {page === PAGE.history || state.areas.includes(page) || ticket.date !== day ? (
             display(ticket.date)
           ) : ticket.time ? (
             <>
@@ -42,7 +44,9 @@ export function useTicketList() {
           className="start"
           aria-label={(review ? 'Review ' : 'Open or start ') + ticket.title}
           onClick={() =>
-            review || final || ticket.status === 'In progress' ? open('Ticket', ticket) : start(ticket)
+            review || final || ticket.status === STATUS.inProgress
+              ? open(DIALOG.ticket, ticket)
+              : start(ticket)
           }
         >
           <Icon size={15} />

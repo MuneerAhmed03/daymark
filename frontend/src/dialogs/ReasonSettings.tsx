@@ -1,9 +1,11 @@
+import { DIALOG, LABEL } from '../constants'
+import { REASON_KIND } from '../../../shared/constants'
 import { useState } from 'react'
 import { useWorkspace } from '../workspace'
 import type { Reason } from '../../../shared/preferences'
 export function ReasonSettings() {
   const { state, configure, busy } = useWorkspace()
-  const [kind, choose] = useState<Reason['kind']>('block')
+  const [kind, choose] = useState<Reason['kind']>(REASON_KIND.block)
   const list = state.reasons.filter((r) => r.kind === kind)
   return (
     <details className="preferences">
@@ -11,9 +13,9 @@ export function ReasonSettings() {
       <label>
         When I
         <select value={kind} onChange={(e) => choose(e.target.value as Reason['kind'])}>
-          <option value="block">Block</option>
-          <option value="skip">Skip</option>
-          <option value="switch">Record an interruption</option>
+          <option value={REASON_KIND.block}>{DIALOG.block}</option>
+          <option value={REASON_KIND.skip}>{DIALOG.skip}</option>
+          <option value={REASON_KIND.switch}>Record an interruption</option>
         </select>
       </label>
       {[...list, { text: '', archived: false, kind, id: undefined }].map((r) => (
@@ -41,7 +43,7 @@ export function ReasonSettings() {
               disabled={busy}
               onClick={() => configure('reasons', { ...r, archived: !r.archived })}
             >
-              {r.archived ? 'Restore' : 'Archive'}
+              {r.archived ? LABEL.restore : LABEL.archive}
             </button>
           )}
         </form>
