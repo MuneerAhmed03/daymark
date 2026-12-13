@@ -8,5 +8,5 @@
     "rootDir": "..",
     "tsBuildInfoFile": "../node_modules/.cache/backend.tsbuildinfo"
   },
-  "include": ["./**/*.ts", "../shared/**/*.ts"]
+  "include": ["./**/*.ts", "../shared/**/*.ts", "../tests/**/*.ts", "../drizzle.config.ts"]
 }

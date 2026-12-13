@@ -1,10 +1,13 @@
 import { plan, shift, type Plan } from '../../shared/model.ts'
-import type { Tickets } from './tickets.ts'
+import { ticketService, type Tickets } from './tickets.ts'
 import type { Store } from '../storage/store.ts'
 
 export function seedSample(store: Store, { add, transition }: Tickets, today: string) {
   if (!store.initializeSample()) return
   for (let offset = -6; offset < 0; offset++) {
+    const { add, transition } = ticketService(store, today, () =>
+      new Date(Date.now() + offset * 86400000).toISOString(),
+    )
     const task = add(
       plan.parse({
         title: offset % 2 ? 'Review graph traversal' : 'Upper body workout',
@@ -28,8 +31,6 @@ export function seedSample(store: Store, { add, transition }: Tickets, today: st
       evidence: offset % 2 ? 'Traversal notes' : 'Workout log',
       note: offset % 2 ? 'Can now trace the queue by hand.' : 'Finished all planned sets.',
     })
-    for (const event of task.history) event.at = new Date(Date.now() + offset * 86400000).toISOString()
-    store.save(task)
   }
   const make = (area: Plan['area'], title: string, next: string, time: string, goal = '', link = '') =>
     add(plan.parse({ title, area, date: today, next, time, goal, link }))

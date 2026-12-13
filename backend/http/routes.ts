@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import Papa from 'papaparse'
-import { plan, change, date, routine } from '../../shared/model.ts'
+import { newTicket, areaName, change, date, routine } from '../../shared/model.ts'
 import { summarize } from '../../shared/reports.ts'
 import { fail } from '../errors.ts'
 import type { Workspace } from '../services/workspace.ts'
@@ -19,18 +19,14 @@ export function route(
       const from = date.parse(params.get('from')),
         to = date.parse(params.get('to'))
       if (from > to) fail('Invalid date range')
-      return summarize(tickets(), from, to, zone)
+      return summarize(workspace.reportTickets(from, to), from, to, zone)
     }
-    if (path === '/tickets')
-      return tickets().filter((ticket) =>
-        (['area', 'status', 'date'] as const).every(
-          (field) => !params.has(field) || params.get(field) === ticket[field],
-        ),
-      )
+    if (path === '/tickets') return workspace.filter(Object.fromEntries(params))
+    if (path === '/areas') return workspace.areas()
     if (path === '/routines') return routines()
     if (path === '/schema')
       return {
-        ticket: z.toJSONSchema(plan, { io: 'input' }),
+        ticket: z.toJSONSchema(newTicket, { io: 'input' }),
         change: z.toJSONSchema(change, { io: 'input' }),
         routine: z.toJSONSchema(routine, { io: 'input' }),
       }
@@ -40,14 +36,18 @@ export function route(
         { escapeFormulae: true },
       )
     const match = path.match(/^\/tickets\/(\d+)$/)
-    if (match)
-      return tickets().find((ticket) => ticket.id === Number(match[1])) ?? fail('Ticket not found', 404)
+    if (match) return workspace.find(Number(match[1])) ?? fail('Ticket not found', 404)
   }
   if (method === 'POST') {
-    if (path === '/tickets') return add(plan.parse(body))
+    if (path === '/tickets') return add(newTicket.parse(body))
+    if (path === '/areas') return workspace.addArea(z.strictObject({ name: areaName }).parse(body).name)
     if (path === '/bulk' || path === '/validate') {
-      const inputs = z.array(plan).min(1).max(1000).parse(body)
-      return path === '/validate' ? inputs : inputs.map((input) => add(input))
+      const inputs = z.array(newTicket).min(1).max(1000).parse(body)
+      if (path === '/validate') {
+        for (const input of inputs) workspace.checkArea(input.area)
+        return inputs
+      }
+      return inputs.map((input) => add(input, undefined, true))
     }
 
     if (path === '/routines') return workspace.createRoutine(routine.parse(body))
@@ -57,7 +57,7 @@ export function route(
     const match = path.match(/^\/tickets\/(\d+)\/actions$/)
     if (match)
       return transition(
-        tickets().find((ticket) => ticket.id === Number(match[1])) ?? fail('Ticket missing', 404),
+        workspace.find(Number(match[1])) ?? fail('Ticket missing', 404),
         change.parse(body),
       )
   }

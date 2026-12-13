@@ -1,12 +1,12 @@
-import { areas, plan, weekday } from '../../../shared/model'
-import { icons } from '../navigation'
+import { plan, weekday } from '../../../shared/model'
+
 import { weekdays } from '../format'
 import { request } from '../api'
 
 import { useWorkspace } from '../workspace'
 
 export function PlanForm() {
-  const { modal, current, page, day, act, setError, run, refresh, open, setToast, busy } =
+  const { state, modal, current, page, day, act, setError, run, refresh, open, setToast, busy } =
     useWorkspace()
   return (
     <form
@@ -28,7 +28,9 @@ export function PlanForm() {
           const routine = modal === 'New routine'
           await request(
             routine ? 'routines' : 'tickets',
-            routine ? { ...input, days: form.getAll('days').map(Number) } : input,
+            routine
+              ? { ...input, days: form.getAll('days').map(Number) }
+              : { ...input, unplanned: form.has('unplanned') },
           )
           await refresh()
           open()
@@ -53,8 +55,11 @@ export function PlanForm() {
           <div className="fields">
             <label>
               Area
-              <select name="area" defaultValue={current?.area || (page in icons ? page : 'Personal')}>
-                {areas.map((area) => (
+              <select
+                name="area"
+                defaultValue={current?.area || (state.areas.includes(page) ? page : 'Personal')}
+              >
+                {state.areas.map((area) => (
                   <option key={area}>{area}</option>
                 ))}
               </select>
@@ -88,6 +93,12 @@ export function PlanForm() {
                 </label>
               ))}
             </div>
+          )}
+          {!current && modal !== 'New routine' && (
+            <label className="inline">
+              <input type="checkbox" name="unplanned" />
+              Unplanned work that came up
+            </label>
           )}
           <label>
             First action

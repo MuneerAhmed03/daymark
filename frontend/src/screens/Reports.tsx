@@ -1,3 +1,4 @@
+import { Patterns } from './Patterns'
 import { summarize } from '../../../shared/reports'
 import { useState } from 'react'
 import { Download } from 'lucide-react'
@@ -15,6 +16,15 @@ function reviewText(report: ReturnType<typeof summarize>) {
     `# Daymark review · ${report.from} to ${report.to}`,
     '',
     `${report.done} of ${report.planned} original commitments complete. Rest and cancelled plans excluded.`,
+    '',
+    '## Work patterns',
+    `${report.patterns.unplanned} marked unplanned · ${report.patterns.switches.length} recorded switches`,
+    ...report.patterns.switches.map(
+      (item) => `- ${key(item.from)} → ${key(item.to)}: ${item.reason || 'Reason not recorded'}`,
+    ),
+    ...report.patterns.steps
+      .filter((row) => row.count)
+      .map((row) => `- Tried a small first step: ${row.answer} · ${row.done}/${row.count} completed`),
     '',
     '## Original plans',
     ...report.groups.map(
@@ -154,6 +164,7 @@ export function Reports() {
             Rest and cancelled plans are excluded. Each block counts separately, even if the ticket was
             later completed.
           </p>
+          <Patterns data={report.patterns} />
           <SkipReport skips={report.skips} />
           <section>
             <h2>What got in the way?</h2>

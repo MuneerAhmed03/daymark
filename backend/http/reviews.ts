@@ -10,7 +10,7 @@ export async function reviewRoute(
   method: string,
   body: unknown,
   key: string | undefined,
-  snapshot: () => State,
+  snapshot: (from: string, to: string) => Pick<State, 'tickets' | 'today'>,
 ) {
   if (method === 'GET' && path === '/reports/ai/config') return reviewConfig()
   const isPreview = path === '/reports/ai/preview'
@@ -21,6 +21,6 @@ export async function reviewRoute(
   const range = confirmation ?? reviewRange.parse(body)
   if (!reviewConfig().enabled) fail('AI weekly review is not configured on this server.', 503)
 
-  const prepared = prepareReview(snapshot(), range)
+  const prepared = prepareReview(snapshot(range.from, range.to), range)
   return confirmation ? generateReview(prepared, confirmation.digest) : prepared.preview
 }

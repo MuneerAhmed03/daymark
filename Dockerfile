@@ -10,6 +10,7 @@ WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules/zod ./node_modules/zod
 COPY --from=build /app/node_modules/papaparse ./node_modules/papaparse
+COPY --from=build /app/node_modules/drizzle-orm ./node_modules/drizzle-orm
 COPY package.json ./
 COPY backend ./backend
 COPY shared ./shared

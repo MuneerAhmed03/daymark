@@ -16,6 +16,10 @@ Open http://localhost:4317. Rebuild and restart after source changes. The defaul
 
 Use Settings (inside the menu on narrow screens) to switch between Sample and Personal. The sample database has fictional tickets. A new browser opens Personal unless you visit `/?sample` first. The browser remembers the workspace. Unsent progress drafts stay in that browser's local storage; saved notes live on the server.
 
+## Upgrading an existing installation
+
+Stop the old process and [back up the data directory](#backups) before first launch. Startup upgrades each SQLite file independently, in one transaction per file. Version 1 replaces JSON ticket and routine bodies with relational rows, a ticket event timeline, and workspace-specific areas. It keeps ticket IDs, versions, history, routine cursors and idempotency responses. Inconsistent histories abort the upgrade for that file. To downgrade, stop Daymark and restore the pre-upgrade backup before starting the old version.
+
 ## Code layout
 
 Run commands from the repository root. `npm run typecheck` checks three TypeScript projects independently. `npm run build` also bundles the browser app into `dist/`. `npm start` runs `backend/server.ts` directly and serves that bundle and `/api/v1` on the same port.
@@ -26,6 +30,8 @@ Run commands from the repository root. `npm run typecheck` checks three TypeScri
 
 Keep database work synchronous inside a transaction. AI requests take a snapshot first and release the transaction before calling the provider.
 
+Run `npm test` for the migration, workflow and AI preview integration tests. Drizzle uses Node’s built-in SQLite driver. To change persistence, edit `backend/storage/schema.ts`, run `npm run db:generate`, review the SQL and register the next `user_version` step in `backend/storage/migrate.ts`. Commit the migration and snapshot together. Do not run schema push against a live workspace.
+
 ## First week
 
 Today opens as a four-column board. Drag a card between stages, use its grip on touch screens, or select a destination from the ticket ID menu. Moving an active ticket to To do pauses it; moving a blocked ticket there clears the blocker; moving a completed ticket there reopens it. Only an active ticket can move to Done. Board and List share the same data, and the browser remembers your choice.
@@ -35,6 +41,12 @@ Today opens as a four-column board. Drag a card between stages, use its grip on 
 3. Block requires a reason and explanation. Resume to record what helped. Done and Partial require text evidence (a link, result or log) and a separate reflection. Record output as a number and consistent unit, e.g. `2 problems`. The app does not verify proof or upload binary attachments.
 4. Each scheduled ticket keeps its date. If it didn’t happen, choose Skip and record why and whether you tried a small first step. Needs review lists unresolved past tickets so you can record their outcomes in place. To change a series, stop the routine and make its replacement. Stopping cancels only untouched future tickets. Occurrences are generated through the next 35 days when the API is accessed, including intervening dates after downtime.
 5. Reports defaults to the last seven calendar days. Summary exports Markdown including personal notes and evidence, JSON exports structured results. Group totals use original schedule dates and current outcomes. “Finished during this period” uses the latest still-closed result by actual local date. Reopening keeps the history. Rest and cancelled tickets do not count toward planned totals; skipped tickets do. The app never treats a status interval as time worked.
+
+## Work patterns
+
+Create additional areas in Settings. One-off tickets do not need a routine. Tick **Unplanned work that came up** for an unexpected task. When switching, you can pick a reason; Daymark links the paused ticket to the new one. Resuming or unblocking offers a place to record what helped. Done and Partial optionally ask about trying a small first step. Skip still requires an answer.
+
+Reports → Work patterns uses the same scheduled tickets as the area totals, including unplanned work. It shows origins, recorded switches, first starts against the schedule at the time of starting, small-step answers and routine outcomes. Answers are self-reported; missing answers are excluded. Reopening resets the current answer without deleting history. Historical planning flags and origins that cannot be recovered are unknown. Switches are grouped by the original date of the interrupted ticket, not the switch timestamp.
 
 ## Optional AI weekly review
 
@@ -48,7 +60,7 @@ Set `DAYMARK_AI_MODEL` on the server to enable **Reports → Analyze this week**
 
 For a local Ollama server, an example base is `http://localhost:11434/v1` with a model you've already pulled. From Docker on macOS, use `http://host.docker.internal:11434/v1` if your local model server is reachable there. Use HTTPS for remote providers. Export these variables before running `npm start`, or set them in a private `.env` for Compose. Restart Daymark after changing provider settings.
 
-Each review covers up to seven days. Daymark shows the destination and exact ticket payload before sending anything. The default includes dated outcomes, areas, and structured blocker and skip answers. Titles, evidence, reflections, and relevant notes are opt-in for each review. Inbox captures, general comments, and resource-link fields are excluded. Provider retention depends on the service you choose. Credentials stay on the Daymark server. Generated reviews stay on the current Reports screen until you navigate away or change the dates.
+Each review covers up to seven days. Daymark shows the destination and exact ticket payload before sending anything. The default includes dated outcomes, built-in areas, origins, unplanned flags, switch reasons and structured blocker, skip and small-step answers. Custom areas appear as “Custom” unless details are enabled. Titles, evidence, reflections, and relevant notes are opt-in for each review. Inbox captures, general comments, and resource-link fields are excluded. Provider retention depends on the service you choose. Credentials stay on the Daymark server. Generated reviews stay on the current Reports screen until you navigate away or change the dates.
 
 ## Docker
 
@@ -74,11 +86,12 @@ Base `/api/v1`. Use `Authorization: Bearer <token>` when configured. Personal is
 
 | Method and path | Contract |
 |---|---|
+| GET /areas, POST /areas | List area names or add a workspace area with `{"name":"Music"}` |
 | GET /schema | JSON Schema inputs for plans, routines and changes; also follow the transition rules below |
 | GET /state, /export | Workspace, timezone, today, tickets including events, and routines |
 | GET /tickets | Optional exact `area`, `date`, `status` filters |
 | GET /tickets/:id | One ticket including `version` and `history` |
-| POST /tickets | One plan. Only `title` required. Omit date for Inbox |
+| POST /tickets | One plan. Only `title` required. Omit date for Inbox. Optional `unplanned` boolean also accepted by bulk and validate |
 | POST /validate, /bulk | Validate or atomically create 1–1000 plans (array, max 4 million characters). No history/status injection |
 | POST /tickets/:id/actions | `version`, `action` and fields below |
 | GET /routines | List recurring templates |
@@ -98,5 +111,7 @@ curl -sS "$base/schema"
 curl -sS -H 'X-Workspace: sample' -H 'Idempotency-Key: demo-import-01' --json '[{"title":"Trace a graph","area":"DSA","date":"2026-12-14","next":"Draw the first three nodes"}]' "$base/bulk"
 curl -sS -H 'X-Workspace: sample' "$base/reports?from=2026-12-07&to=2026-12-13"
 ```
+
+`start` accepts `switchReason` with a confirmed `activeId`. When leaving Blocked via `start` or `unblock`, send `resolution` for what helped. `smallStep` is optional on `start`, `done` and `partial`. Use `/schema` for the allowed values. `origin` and event `previousStatus`, `newStatus` and `interruptedBy` are server-assigned. `/reports` includes `patterns`; exports keep event history with the ticket.
 
 For an MCP adapter, expose the read routes and narrow action-specific tools. Pass the current version through each mutation, use one idempotency key per intended operation, and ask for real evidence and explanations instead of inventing them. A wrapper is not required for normal use.

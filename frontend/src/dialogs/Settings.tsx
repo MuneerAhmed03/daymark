@@ -4,7 +4,7 @@ import { sample, request, download } from '../api'
 import { useWorkspace } from '../workspace'
 
 export function Settings() {
-  const { state, run } = useWorkspace()
+  const { state, run, refresh, busy, setToast } = useWorkspace()
   return (
     <>
       <p>
@@ -22,6 +22,30 @@ export function Settings() {
       >
         Switch to {sample ? 'personal' : 'sample'} workspace <ArrowRight />
       </button>
+      <section>
+        <h3>New area</h3>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            const form = event.currentTarget
+            const name = new FormData(form).get('name')
+            run(async () => {
+              await request('areas', { name })
+              form.reset()
+              await refresh()
+              setToast('Area added')
+            })
+          }}
+        >
+          <label>
+            Area name
+            <input required name="name" maxLength={40} placeholder="Music, volunteering…" />
+          </label>
+          <button className="outline" disabled={busy}>
+            Add area
+          </button>
+        </form>
+      </section>
       <section>
         <h3>Export this workspace</h3>
         <div className="actions">

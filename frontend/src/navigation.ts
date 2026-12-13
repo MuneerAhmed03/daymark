@@ -31,5 +31,6 @@ export const icons = {
   Personal: Leaf,
   Rest: Coffee,
 }
-export const pages = { ...nav, ...icons }
-export type Page = keyof typeof pages
+export type Page = string
+export const areaClass = (name: string) => (Object.hasOwn(icons, name) ? name : 'Personal')
+export const areaIcon = (name: string) => icons[areaClass(name) as keyof typeof icons]

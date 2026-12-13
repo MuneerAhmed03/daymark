@@ -20,7 +20,7 @@ export function ImportTickets() {
         onClick={() =>
           download(
             'template.csv',
-            `title,area,date,time,next,goal,why,link,order\nPractice arrays,DSA,${today},09:00,Open notes,Solve a problem,Interview prep,,10`,
+            `title,area,date,time,next,goal,why,link,order,unplanned\nPractice arrays,DSA,${today},09:00,Open notes,Solve a problem,Interview prep,,10,false`,
           )
         }
       >
@@ -88,10 +88,13 @@ export function ImportTickets() {
                   delimiter: ',',
                   skipEmptyLines: 'greedy',
                   transformHeader: (header) => header.trim(),
+                  dynamicTyping: { unplanned: true },
                 })
                 if (parsed.errors.length) throw Error(parsed.errors[0].message)
                 data = parsed.data.map((item) =>
-                  Object.fromEntries(Object.entries(item).filter(([, value]) => value !== '')),
+                  Object.fromEntries(
+                    Object.entries(item).filter(([, value]) => value !== '' && value != null),
+                  ),
                 )
               }
               setPreview(await request('validate', data))

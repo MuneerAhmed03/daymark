@@ -1,0 +1,85 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openDatabase } from '../backend/storage/database.ts'
+import { createStore } from '../backend/storage/store.ts'
+import { plan } from '../shared/model.ts'
+
+function legacy(dir: string, broken = false) {
+  const client = new DatabaseSync(join(dir, 'personal.sqlite'))
+  client.exec(`CREATE TABLE tickets(id INTEGER PRIMARY KEY AUTOINCREMENT,body TEXT, occurrence TEXT UNIQUE);
+ CREATE TABLE routines(id INTEGER PRIMARY KEY AUTOINCREMENT,body TEXT);
+ CREATE TABLE requests(key TEXT PRIMARY KEY,hash TEXT,response TEXT);
+ CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT);
+ INSERT INTO requests VALUES('key','hash','response'); INSERT INTO meta VALUES('rule7','2026-12-31');`)
+  const input = plan.parse({ title: 'Practice', date: '2026-12-01', area: 'DSA' })
+  const at = '2026-12-01T10:00:00.000Z'
+  const history = [
+    { action: 'created', plan: input, at },
+    { action: 'start', version: 1, at },
+    { action: 'done', at, version: 2, evidence: 'Code', note: 'All tests passed' },
+  ]
+  client
+    .prepare('INSERT INTO routines VALUES(7,?)')
+    .run(JSON.stringify({ ...input, id: 7, days: [2], enabled: true }))
+  client.prepare('INSERT INTO tickets VALUES(42,?,?)').run(
+    JSON.stringify({
+      ...input,
+      id: 42,
+      routineId: 7,
+      original: input.date,
+      status: broken ? 'Paused' : 'Done',
+      version: 3,
+      resume: '',
+      history,
+    }),
+    '7:' + input.date,
+  )
+  client.close()
+  return history
+}
+
+test('upgrades legacy SQLite once, retaining IDs, ordered events, routine cursor and replay cache', (context) => {
+  const dir = mkdtempSync(join(tmpdir(), 'daymark-'))
+  context.after(() => rmSync(dir, { recursive: true, force: true }))
+  const history = legacy(dir)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const client = openDatabase(dir, 'personal')
+    try {
+      const store = createStore(client)
+      const ticket = store.find(42)
+      assert.equal(ticket.version, 3)
+      assert.equal(ticket.origin, 'routine')
+      assert.deepEqual(
+        ticket.history.map(({ previousStatus, newStatus, ...rest }) => rest),
+        history,
+      )
+      assert.deepEqual(
+        ticket.history.map((event) => event.newStatus),
+        ['Planned', 'In progress', 'Done'],
+      )
+      assert.equal(store.lastGenerated(7), '2026-12-31')
+      assert.equal(client.prepare('SELECT response FROM requests').get()?.response, 'response')
+      assert.equal(store.routines()[0].id, 7)
+    } finally {
+      client.close()
+    }
+  }
+})
+
+test('inconsistent history rolls back schema and data together', (context) => {
+  const dir = mkdtempSync(join(tmpdir(), 'daymark-'))
+  context.after(() => rmSync(dir, { recursive: true, force: true }))
+  legacy(dir, true)
+  assert.throws(() => openDatabase(dir, 'personal'), /Inconsistent history/)
+  const client = new DatabaseSync(join(dir, 'personal.sqlite'))
+  assert.equal(client.prepare('PRAGMA user_version').get()?.user_version, 0)
+  assert.equal(
+    JSON.parse(String(client.prepare('SELECT body FROM tickets').get()?.body)).status,
+    'Paused',
+  )
+  client.close()
+})

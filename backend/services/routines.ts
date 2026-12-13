@@ -18,8 +18,7 @@ export function routineService(store: Store, tickets: Tickets, today: string) {
   }
   function create(input: Omit<Routine, 'id' | 'enabled'>) {
     if (input.date < shift(today, -365)) fail('Choose a start date within the last year.')
-    const rule = { ...input, id: store.reserveRoutine(), enabled: true }
-    store.saveRoutine(rule)
+    const rule = store.insertRoutine(input)
     generate()
     return rule
   }
@@ -27,9 +26,8 @@ export function routineService(store: Store, tickets: Tickets, today: string) {
     const rule = store.routines().find((row) => row.id === id) ?? fail('Routine missing', 404)
     rule.enabled = false
     store.saveRoutine(rule)
-    for (const ticket of store.tickets())
-      if (ticket.routineId === id && ticket.version === 1 && ticket.date > today)
-        tickets.transition(ticket, { version: 1, action: 'cancel', note: 'Routine stopped' })
+    for (const ticket of store.future(id, today))
+      tickets.transition(ticket, { version: 1, action: 'cancel', note: 'Routine stopped' })
     return rule
   }
   return { generate, create, stop }

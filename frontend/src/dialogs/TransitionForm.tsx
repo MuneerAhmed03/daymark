@@ -1,8 +1,8 @@
-import { reasons, Change } from '../../../shared/model'
+import { reasons, Change, switchReasons, smallStepAnswers } from '../../../shared/model'
 import { display } from '../format'
 import { useWorkspace } from '../workspace'
 import { SkipFields } from './SkipFields'
-const questions = {
+const questions: Record<string, string> = {
   DSA: 'What pattern did you learn or get stuck on?',
   Study: 'What can you now explain in your own words?',
   Gym: 'What felt different, and what would you adjust?',
@@ -11,7 +11,7 @@ const questions = {
   Personal: 'What changed as a result?',
   Rest: 'What helped you recharge?',
 }
-const hints = {
+const hints: Record<string, string> = {
   DSA: 'Problem link, test results or solution notes',
   Study: 'Notes, pages covered or an example',
   Gym: 'Exercises, sets and reps completed',
@@ -29,6 +29,8 @@ export function TransitionForm() {
       onSubmit={(event) => {
         event.preventDefault()
         const fields = Object.fromEntries(new FormData(event.currentTarget))
+        for (const name of ['smallStep', 'switchReason', 'resolution'])
+          if (!fields[name]) delete fields[name]
         const action = modal === 'Resume' ? 'start' : (modal.toLowerCase() as Change['action'])
         act(
           current,
@@ -48,16 +50,30 @@ export function TransitionForm() {
         <>
           <label>
             Evidence · required
-            <textarea name="evidence" required minLength={4} placeholder={hints[current.area]} />
+            <textarea
+              name="evidence"
+              required
+              minLength={4}
+              placeholder={hints[current.area] ?? hints.Personal}
+            />
           </label>
           <label>
-            {questions[current.area]}
+            {questions[current.area] ?? questions.Personal}
             <textarea
               name="note"
               required
               minLength={8}
               placeholder="One specific takeaway · required"
             />
+          </label>
+          <label>
+            Did you try a small first step before starting?
+            <select name="smallStep" defaultValue="">
+              <option value="">Optional</option>
+              {smallStepAnswers.map((answer) => (
+                <option key={answer}>{answer}</option>
+              ))}
+            </select>
           </label>
           <div className="fields">
             <label>
@@ -101,9 +117,20 @@ export function TransitionForm() {
           <input name="resume" defaultValue={current.resume || current.next} />
         </label>
       )}
-      {modal === 'Resume' && (
+      {(modal === 'Resume' || modal === 'Unblock') && (
         <>
-          {active && (
+          {active && modal === 'Resume' && (
+            <label>
+              Why switch tasks?
+              <select name="switchReason" defaultValue="">
+                <option value="">Optional</option>
+                {switchReasons.map((reason) => (
+                  <option key={reason}>{reason}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {active && modal === 'Resume' && (
             <label>
               Pause “{active.title}” and switch?
               <input
@@ -118,7 +145,7 @@ export function TransitionForm() {
               <p>{current.history.findLast((entry) => entry.action === 'block')?.note}</p>
               <label>
                 What helped you get unstuck?
-                <input name="note" />
+                <input name="resolution" placeholder="Optional" />
               </label>
             </>
           )}

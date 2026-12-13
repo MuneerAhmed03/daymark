@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { GripVertical, ChevronDown, Clock3, Repeat2 } from 'lucide-react'
 import { key, type Ticket } from '../../../shared/model'
 import { clock } from '../format'
-import { icons } from '../navigation'
+import { areaIcon, areaClass } from '../navigation'
 import { useWorkspace } from '../workspace'
 import { allows, stageOf, stages, type Stage } from './stages'
 
@@ -19,7 +19,7 @@ type CardProps = {
 export function Card({ ticket, historical, moving, move, begin, hover, clear }: CardProps) {
   const { open, busy } = useWorkspace()
   const origin = useRef({ x: 0, y: 0 })
-  const Icon = icons[ticket.area]
+  const Icon = areaIcon(ticket.area)
   const stage = stageOf(ticket)
   const block =
     ticket.status === 'Blocked'
@@ -42,7 +42,7 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
       onDragEnd={clear}
     >
       <div className="cardMeta">
-        <span className={'areaTag ' + ticket.area}>
+        <span className={'areaTag ' + areaClass(ticket.area)}>
           <Icon />
           {ticket.area}
         </span>
