@@ -20,7 +20,7 @@ export function ImportTickets() {
         onClick={() =>
           download(
             'template.csv',
-            `title,area,date,time,next,goal,why,link,order,unplanned\nPractice arrays,DSA,${today},09:00,Open notes,Solve a problem,Interview prep,,10,false`,
+            `title,area,date,time,next,goal,why,link,order,unplanned\nReview notes,,${today},09:00,Open notes,Write summary,Prepare for meeting,,10,false`,
           )
         }
       >
@@ -48,14 +48,14 @@ export function ImportTickets() {
           setRaw(event.target.value)
           setPreview([])
         }}
-        placeholder={'title,area,date\nPush day,Gym,' + today}
+        placeholder={'title,area,date\nReview notes,,' + today}
       />
       {preview.length > 0 ? (
         <>
           <div className="preview">
             {preview.map((item, index) => (
               <p key={index}>
-                {index + 1}. {item.title} · {item.area} · {item.date || 'Inbox'}
+                {index + 1}. {item.title} · {item.area || 'Uncategorized'} · {item.date || 'Inbox'}
               </p>
             ))}
           </div>

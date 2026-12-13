@@ -1,16 +1,13 @@
 import { z } from 'zod'
-export const areas = ['DSA', 'Study', 'Gym', 'Food', 'Social', 'Personal', 'Rest'] as const
-export const areaName = z
-  .string()
-  .trim()
-  .min(1)
-  .max(40)
-  .refine(
-    (name) =>
-      !['Today', 'Inbox', 'Planner', 'Routines', 'History', 'Reports'].includes(name) &&
-      !Object.hasOwn(Object.prototype, name),
-    'Choose a different area name',
-  )
+import {
+  areaName,
+  questionText,
+  reasonText,
+  type Question,
+  type Reason,
+  type Settings,
+  type AreaConfig,
+} from './preferences.ts'
 export const origins = ['manual', 'inbox', 'import', 'routine', 'unknown'] as const
 export const switchReasons = [
   'Urgent interruption',
@@ -65,7 +62,7 @@ export const weekday = (day: string) => new Date(day).getUTCDay()
 const line = z.string().trim().max(4000)
 export const plan = z.strictObject({
   title: line.min(1).max(180),
-  area: areaName.default('Personal'),
+  area: areaName.or(z.literal('')).default(''),
   date: date.or(z.literal('')).default(''),
   time: z
     .string()
@@ -104,17 +101,18 @@ export const change = z.strictObject({
   action: z.enum(actions),
   version: z.number().int(),
   note: line.optional(),
-  reason: z.enum(reasons).optional(),
-  skipReason: z.enum(skipReasons).optional(),
+  reason: reasonText.optional(),
+  skipReason: reasonText.optional(),
   smallStep: z.enum(smallStepAnswers).optional(),
   smallStepNote: line.optional(),
   evidence: line.optional(),
   resume: line.optional(),
   plan: plan.optional(),
-  switchReason: z.enum(switchReasons).optional(),
+  switchReason: reasonText.optional(),
   resolution: line.optional(),
-  switchNote: line.optional(),
-  activeId: z.number().optional(),
+
+  interruptedBy: z.number().int().positive().optional(),
+  question: questionText.optional(),
   units: z.number().nonnegative().optional(),
   unit: line.max(32).optional(),
 })
@@ -126,7 +124,8 @@ export type Entry = Omit<Change, 'version' | 'action'> & {
   at: string
   previousStatus?: TicketStatus
   newStatus: TicketStatus
-  interruptedBy?: number
+  activeId?: number
+  switchNote?: string
   version?: number
 }
 export type TicketStatus = (typeof states)[number]
@@ -143,6 +142,12 @@ export type Ticket = Plan & {
 }
 export type State = {
   areas: string[]
+  areaConfigs: AreaConfig[]
+  questions: Question[]
+  reasons: Reason[]
+  settings: Settings
+  focusId: number | null
+  horizon: number
   tickets: Ticket[]
   routines: Routine[]
   today: string

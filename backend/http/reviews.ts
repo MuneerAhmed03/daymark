@@ -10,7 +10,7 @@ export async function reviewRoute(
   method: string,
   body: unknown,
   key: string | undefined,
-  snapshot: (from: string, to: string) => Pick<State, 'tickets' | 'today'>,
+  snapshot: (from: string, to: string) => Pick<State, 'tickets' | 'today' | 'areaConfigs' | 'settings'>,
 ) {
   if (method === 'GET' && path === '/reports/ai/config') return reviewConfig()
   const isPreview = path === '/reports/ai/preview'

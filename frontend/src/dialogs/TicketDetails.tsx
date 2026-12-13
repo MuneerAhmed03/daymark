@@ -5,8 +5,20 @@ import { request } from '../api'
 import { useWorkspace } from '../workspace'
 
 export function TicketDetails() {
-  const { current, active, act, open, start, draftKey, busy, run, refresh, setToast, state } =
-    useWorkspace()
+  const {
+    current,
+    focus,
+    toggleFocus,
+    act,
+    open,
+    start,
+    draftKey,
+    busy,
+    run,
+    refresh,
+    setToast,
+    state,
+  } = useWorkspace()
   if (!current) return null
   const past = isPast(current, state.today)
   const final = closed.includes(current.status)
@@ -48,15 +60,29 @@ export function TicketDetails() {
           </button>
         ) : (
           <>
-            {past || current === active ? (
+            {current.date === state.today && (
+              <button onClick={() => toggleFocus(current)}>
+                {focus === current ? 'Clear focus' : 'Focus'}
+              </button>
+            )}
+            {current.status === 'Blocked' && !past && (
+              <>
+                <button onClick={() => act(current, { action: 'unblock' }, true)}>Unblock</button>
+                <button onClick={() => open('Unblock', current)}>Unblock with note</button>
+              </>
+            )}
+            {past || current.status === 'In progress' ? (
               <>
                 <button className="primary" onClick={() => open('Done', current)}>
                   <Check />
                   Mark done
                 </button>
                 {!past && (
+                  <button onClick={() => act(current, { action: 'pause' }, true)}>Pause</button>
+                )}
+                {!past && (
                   <button className="outline" onClick={() => open('Pause', current)}>
-                    Pause
+                    Pause with note
                   </button>
                 )}
                 <button className="outline" onClick={() => open('Partial', current)}>
@@ -64,7 +90,7 @@ export function TicketDetails() {
                 </button>
               </>
             ) : (
-              <button className="dark" onClick={() => start(current)}>
+              <button className="dark" onClick={() => start(current, true)}>
                 <Play />
                 {current.status === 'Planned' ? 'Start' : 'Resume'}
               </button>
@@ -117,7 +143,7 @@ export function TicketDetails() {
           </button>
         </div>
       </form>
-      {!past && current === active && (
+      {!past && current.status === 'In progress' && (
         <details>
           <summary>Quick capture to Inbox</summary>
           <form
@@ -168,6 +194,8 @@ export function TicketDetails() {
           {entry.resolution && entry.resolution !== entry.note && (
             <p>What helped: {entry.resolution}</p>
           )}
+          {entry.question && <strong>{entry.question}</strong>}
+          {entry.interruptedBy && <p>Interrupted by DM-{entry.interruptedBy}</p>}{' '}
           {entry.note && <p>{entry.note}</p>}
           {entry.smallStep && (
             <p>

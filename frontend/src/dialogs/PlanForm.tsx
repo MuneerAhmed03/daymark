@@ -1,3 +1,4 @@
+import { AreaField } from './AreaField'
 import { plan, weekday } from '../../../shared/model'
 
 import { weekdays } from '../format'
@@ -6,7 +7,7 @@ import { request } from '../api'
 import { useWorkspace } from '../workspace'
 
 export function PlanForm() {
-  const { state, modal, current, page, day, act, setError, run, refresh, open, setToast, busy } =
+  const { modal, current, page, day, act, setError, run, refresh, open, setToast, busy } =
     useWorkspace()
   return (
     <form
@@ -53,17 +54,7 @@ export function PlanForm() {
       {modal !== 'Quick capture' && (
         <>
           <div className="fields">
-            <label>
-              Area
-              <select
-                name="area"
-                defaultValue={current?.area || (state.areas.includes(page) ? page : 'Personal')}
-              >
-                {state.areas.map((area) => (
-                  <option key={area}>{area}</option>
-                ))}
-              </select>
-            </label>
+            <AreaField />
             <label>
               {modal === 'New routine' ? 'Start date' : current?.date ? 'Ticket date' : 'Date'}
               <input
@@ -73,10 +64,6 @@ export function PlanForm() {
                 type="date"
                 defaultValue={current?.date ?? (page === 'Inbox' && modal !== 'New routine' ? '' : day)}
               />
-            </label>
-            <label>
-              Time
-              <input name="time" type="time" defaultValue={current?.time} />
             </label>
           </div>
           {modal === 'New routine' && (
@@ -94,56 +81,65 @@ export function PlanForm() {
               ))}
             </div>
           )}
-          {!current && modal !== 'New routine' && (
-            <label className="inline">
-              <input type="checkbox" name="unplanned" />
-              Unplanned work that came up
-            </label>
-          )}
-          <label>
-            First action
-            <input
-              name="next"
-              maxLength={4000}
-              defaultValue={current?.next}
-              placeholder="Start with one concrete step"
-            />
-          </label>
-          <label>
-            Done when
-            <input
-              name="goal"
-              maxLength={4000}
-              defaultValue={current?.goal}
-              placeholder="What will you have accomplished?"
-            />
-          </label>
-          <label>
-            Why this matters
-            <input name="why" maxLength={4000} defaultValue={current?.why} />
-          </label>
-          <div className="fields">
-            <label>
-              Resource link
-              <input
-                name="link"
-                type="url"
-                pattern="https?://.+"
-                placeholder="https://…"
-                defaultValue={current?.link}
-              />
-            </label>
-            <label>
-              Order · lower first
-              <input
-                name="order"
-                type="number"
-                min="0"
-                max="9999"
-                defaultValue={current?.order ?? 50}
-              />
-            </label>
-          </div>
+          <details>
+            <summary>More details</summary>
+            <div className="editor">
+              <label>
+                Time
+                <input name="time" type="time" defaultValue={current?.time} />
+              </label>
+              {!current && modal !== 'New routine' && (
+                <label className="inline">
+                  <input type="checkbox" name="unplanned" />
+                  Unplanned work that came up
+                </label>
+              )}
+              <label>
+                First action
+                <input
+                  name="next"
+                  maxLength={4000}
+                  defaultValue={current?.next}
+                  placeholder="Start with one concrete step"
+                />
+              </label>
+              <label>
+                Done when
+                <input
+                  name="goal"
+                  maxLength={4000}
+                  defaultValue={current?.goal}
+                  placeholder="What will you have accomplished?"
+                />
+              </label>
+              <label>
+                Why this matters
+                <input name="why" maxLength={4000} defaultValue={current?.why} />
+              </label>
+              <div className="fields">
+                <label>
+                  Resource link
+                  <input
+                    name="link"
+                    type="url"
+                    pattern="https?://.+"
+                    placeholder="https://…"
+                    defaultValue={current?.link}
+                  />
+                </label>
+                <label>
+                  Order · lower first
+                  <input
+                    name="order"
+                    type="number"
+                    min="0"
+                    max="9999"
+                    defaultValue={current?.order ?? 50}
+                  />
+                </label>
+              </div>
+            </div>
+          </details>
         </>
       )}
       <button disabled={busy} className="primary">

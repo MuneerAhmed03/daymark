@@ -5,7 +5,7 @@ import { useWorkspace } from '../workspace'
 import { Landscape } from './Landscape'
 
 export function FocusBanner({ focus }: { focus: Ticket }) {
-  const { active, today, open, start } = useWorkspace()
+  const { act, toggleFocus, today, open, start } = useWorkspace()
   return (
     <article className="hero">
       <Landscape />
@@ -13,9 +13,9 @@ export function FocusBanner({ focus }: { focus: Ticket }) {
         <div className="meta">
           <span className="live">
             <b />
-            {focus === active ? 'In progress' : focus.status === 'Paused' ? 'Paused' : 'Next up'}
+            {focus.status}
           </span>
-          {key(focus.id)} <i>·</i> {focus.area}
+          {key(focus.id)} <i>·</i> {focus.area || 'Uncategorized'}
           {focus.date !== today && <span>· {display(focus.date)}</span>}
         </div>
         <h2>{focus.title}</h2>
@@ -28,17 +28,18 @@ export function FocusBanner({ focus }: { focus: Ticket }) {
         <div className="actions">
           <button
             className="dark"
-            onClick={() => (focus === active ? open('Now', focus) : start(focus))}
+            onClick={() => (focus.status === 'In progress' ? open('Now', focus) : start(focus))}
           >
-            {focus === active
+            {focus.status === 'In progress'
               ? 'Continue ticket'
-              : focus.status === 'Paused'
+              : focus.status !== 'Planned'
                 ? 'Resume ticket'
                 : 'Start ticket'}{' '}
             <ArrowRight />
           </button>
-          {focus === active ? (
-            <button className="pause" onClick={() => open('Pause', focus)}>
+          <button onClick={() => toggleFocus(focus)}>Clear focus</button>
+          {focus.status === 'In progress' ? (
+            <button className="pause" onClick={() => act(focus, { action: 'pause' })}>
               <Pause size={15} />
               Pause
             </button>

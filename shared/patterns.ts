@@ -19,7 +19,7 @@ export function patterns(selected: Ticket[], zone: string) {
   })
   const switches = selected.flatMap((ticket) =>
     ticket.history.flatMap((event) =>
-      event.interruptedBy
+      event.interruptedBy || event.switchReason
         ? [{ from: ticket.id, to: event.interruptedBy, at: event.at, reason: event.switchReason }]
         : [],
     ),

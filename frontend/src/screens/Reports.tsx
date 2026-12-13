@@ -2,7 +2,7 @@ import { Patterns } from './Patterns'
 import { summarize } from '../../../shared/reports'
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { closed, reasons, shift, key } from '../../../shared/model'
+import { closed, shift, key } from '../../../shared/model'
 import { display } from '../format'
 import { download } from '../api'
 
@@ -15,12 +15,13 @@ function reviewText(report: ReturnType<typeof summarize>) {
   return [
     `# Daymark review · ${report.from} to ${report.to}`,
     '',
-    `${report.done} of ${report.planned} original commitments complete. Rest and cancelled plans excluded.`,
+    `${report.done} of ${report.planned} original commitments complete. Totals omit cancelled plans and areas hidden from reports.`,
     '',
     '## Work patterns',
     `${report.patterns.unplanned} marked unplanned · ${report.patterns.switches.length} recorded switches`,
     ...report.patterns.switches.map(
-      (item) => `- ${key(item.from)} → ${key(item.to)}: ${item.reason || 'Reason not recorded'}`,
+      (item) =>
+        `- ${key(item.from)} → ${item.to ? key(item.to) : 'Interruption'}: ${item.reason || 'Reason not recorded'}`,
     ),
     ...report.patterns.steps
       .filter((row) => row.count)
@@ -29,13 +30,13 @@ function reviewText(report: ReturnType<typeof summarize>) {
     '## Original plans',
     ...report.groups.map(
       (group) =>
-        `- ${group.area}: ${group.started}/${group.planned} started, ${group.done} done, ${group.partial} partial, ${group.blocked} blocked, ${group.skipped} skipped, ${group.moved} moved.`,
+        `- ${group.area || 'Uncategorized'}: ${group.started}/${group.planned} started, ${group.done} done, ${group.partial} partial, ${group.blocked} blocked, ${group.skipped} skipped, ${group.moved} moved.`,
     ),
     '',
     '## Results finished in this period',
     ...report.delivered.map(
       ({ id, title, day, outcome }) =>
-        `- ${day} · ${key(id)} ${title} (${outcome.action}) ${outcome.units ?? ''} ${outcome.unit ?? ''}\n  Evidence: ${outcome.evidence}\n  Reflection: ${outcome.note}`,
+        `- ${day} · ${key(id)} ${title} (${outcome.action}) ${outcome.units ?? ''} ${outcome.unit ?? ''}\n  Evidence: ${outcome.evidence}\n  ${outcome.question ?? 'Reflection'}: ${outcome.note}`,
     ),
     '',
     '## Skipped tickets on original plans',
@@ -57,7 +58,7 @@ export function Reports() {
   const { section } = useTicketList()
   const [from, setFrom] = useState(shift(today, -6)),
     [to, setTo] = useState(today)
-  const report = summarize(tickets, from, to, state.zone)
+  const report = summarize(tickets, from, to, state.zone, state.areaConfigs)
   const progress = tickets.filter((ticket) => report.ids.includes(ticket.id))
 
   return (
@@ -142,8 +143,8 @@ export function Reports() {
               </thead>
               <tbody>
                 {report.groups.map((group) => (
-                  <tr key={group.area}>
-                    <td>{group.area}</td>
+                  <tr key={group.area || 'Uncategorized'}>
+                    <td>{group.area || 'Uncategorized'}</td>
                     <td>{group.planned}</td>
                     <td>{group.started}</td>
                     <td>{group.done}</td>
@@ -161,14 +162,14 @@ export function Reports() {
             </table>
           </div>
           <p>
-            Rest and cancelled plans are excluded. Each block counts separately, even if the ticket was
-            later completed.
+            Totals omit cancelled plans and areas hidden from reports. Each block counts separately,
+            even if the ticket was later completed.
           </p>
           <Patterns data={report.patterns} />
           <SkipReport skips={report.skips} />
           <section>
             <h2>What got in the way?</h2>
-            {reasons.map((reason) => {
+            {[...new Set(report.blocks.map((b) => b.reason))].map((reason) => {
               const blocks = report.blocks.filter((block) => block.reason === reason)
               return blocks.length ? (
                 <details key={reason}>

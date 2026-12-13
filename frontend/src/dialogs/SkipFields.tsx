@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { skipReasons, smallStepAnswers } from '../../../shared/model'
+import { useWorkspace } from '../workspace'
+import { smallStepAnswers } from '../../../shared/model'
 
 export function SkipFields() {
+  const skipReasons = useWorkspace().labels('skip')
   const [reason, setReason] = useState('')
   const [smallStep, setSmallStep] = useState('')
 

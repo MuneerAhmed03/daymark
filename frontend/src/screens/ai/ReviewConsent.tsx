@@ -82,7 +82,7 @@ export function ReviewConsent({
               setError('')
             }}
           />
-          Include titles, custom area names, evidence, reflections, blocker resolutions and notes
+          Include titles, custom reasons, evidence, reflections, blocker resolutions and notes
         </label>
         {preview && <ReviewData preview={preview} />}
         {error && (

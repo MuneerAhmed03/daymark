@@ -1,12 +1,12 @@
 import { Repeat2, ArrowRight, Play, MoreHorizontal, CircleCheck, Clock3 } from 'lucide-react'
 import { closed, isPast, key, Ticket } from '../../../shared/model'
-import { icons } from '../navigation'
+
 import { display, clock } from '../format'
 import { Area } from '../components/Area'
 import { useWorkspace } from '../workspace'
 
 export function useTicketList() {
-  const { page, day, today, open, start, active } = useWorkspace()
+  const { page, day, today, open, start, state, focus, toggleFocus } = useWorkspace()
   function row(ticket: Ticket) {
     const final = closed.includes(ticket.status),
       review = !final && isPast(ticket, today),
@@ -19,14 +19,14 @@ export function useTicketList() {
           <span className="text">
             <strong>{ticket.title}</strong>
             <small>
-              {key(ticket.id)} <i>·</i> {ticket.area}
+              {key(ticket.id)} <i>·</i> {ticket.area || 'Uncategorized'}
               {ticket.routineId && <Repeat2 size={14} />}
             </small>
           </span>
         </button>
         {!main && <span className={'badge ' + ticket.status.split(' ')[0]}>{ticket.status}</span>}
         <span className="when">
-          {page === 'History' || page in icons || ticket.date !== day ? (
+          {page === 'History' || state.areas.includes(page) || ticket.date !== day ? (
             display(ticket.date)
           ) : ticket.time ? (
             <>
@@ -41,11 +41,16 @@ export function useTicketList() {
           className="start"
           aria-label={(review ? 'Review ' : 'Open or start ') + ticket.title}
           onClick={() =>
-            review || final || ticket === active ? open('Ticket', ticket) : start(ticket)
+            review || final || ticket.status === 'In progress' ? open('Ticket', ticket) : start(ticket)
           }
         >
           <Icon size={15} />
         </button>
+        {!review && !final && ticket.date === today && (
+          <button aria-pressed={focus === ticket} onClick={() => toggleFocus(ticket)}>
+            {focus === ticket ? 'Unfocus' : 'Focus'}
+          </button>
+        )}
         <button aria-label={'Options for ' + ticket.title} onClick={() => open('Ticket', ticket)}>
           <MoreHorizontal />
         </button>

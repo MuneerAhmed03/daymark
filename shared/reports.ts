@@ -1,7 +1,15 @@
 import { patterns } from './patterns.ts'
-import { areas, type Ticket } from './model.ts'
+import type { AreaConfig } from './preferences.ts'
+import { type Ticket } from './model.ts'
 
-export function summarize(tickets: Ticket[], from: string, to: string, zone: string) {
+export function summarize(
+  tickets: Ticket[],
+  from: string,
+  to: string,
+  zone: string,
+  configs: AreaConfig[] = [],
+) {
+  const excluded = new Set(configs.filter((a) => !a.includeInReports).map((a) => a.name))
   const local = new Intl.DateTimeFormat('sv-SE', {
     timeZone: zone,
     year: 'numeric',
@@ -9,7 +17,7 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
     day: '2-digit',
   })
   const delivered = tickets.flatMap((ticket) => {
-    if (!['Done', 'Partial'].includes(ticket.status) || ticket.area === 'Rest') return []
+    if (!['Done', 'Partial'].includes(ticket.status) || excluded.has(ticket.area)) return []
     const outcome = ticket.history.findLast(
       (event) => event.action === 'done' || event.action === 'partial',
     )
@@ -32,10 +40,10 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
     (ticket) =>
       ticket.original >= from &&
       ticket.original <= to &&
-      ticket.area !== 'Rest' &&
+      !excluded.has(ticket.area) &&
       ticket.status !== 'Cancelled',
   )
-  const groups = [...new Set([...areas, ...selected.map((ticket) => ticket.area)])]
+  const groups = [...new Set([...selected.map((ticket) => ticket.area)])]
     .map((area) => {
       const rows = selected.filter((ticket) => ticket.area === area)
       const count = (status: string) => rows.filter((ticket) => ticket.status === status).length

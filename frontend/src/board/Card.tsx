@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { GripVertical, ChevronDown, Clock3, Repeat2 } from 'lucide-react'
 import { key, type Ticket } from '../../../shared/model'
 import { clock } from '../format'
-import { areaIcon, areaClass } from '../navigation'
+import { appearance } from '../navigation'
 import { useWorkspace } from '../workspace'
 import { allows, stageOf, stages, type Stage } from './stages'
 
@@ -17,9 +17,9 @@ type CardProps = {
 }
 
 export function Card({ ticket, historical, moving, move, begin, hover, clear }: CardProps) {
-  const { open, busy } = useWorkspace()
+  const { open, busy, state, focus, toggleFocus } = useWorkspace()
   const origin = useRef({ x: 0, y: 0 })
-  const Icon = areaIcon(ticket.area)
+  const { Icon, style } = appearance(state.areaConfigs.find((a) => a.name === ticket.area))
   const stage = stageOf(ticket)
   const block =
     ticket.status === 'Blocked'
@@ -42,9 +42,9 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
       onDragEnd={clear}
     >
       <div className="cardMeta">
-        <span className={'areaTag ' + areaClass(ticket.area)}>
+        <span className="areaTag" style={style}>
           <Icon />
-          {ticket.area}
+          {ticket.area || 'Uncategorized'}
         </span>
         {ticket.routineId && <Repeat2 />}
         {!historical && (
@@ -82,6 +82,23 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
         {block && <span className="reason">{block.reason}</span>}
         {detail && stage !== 'Done' && <span className="detail">{detail}</span>}
       </button>
+      {!historical && stage !== 'Done' && (
+        <div className="cardActions">
+          <button
+            disabled={busy}
+            onClick={() => move(ticket, stage === 'In progress' ? 'To do' : 'In progress')}
+          >
+            {stage === 'In progress' ? 'Pause' : ticket.status === 'Planned' ? 'Start' : 'Resume'}
+          </button>
+          {stage === 'In progress' && <button onClick={() => move(ticket, 'Done')}>Done</button>}
+          {stage === 'Blocked' && <button onClick={() => move(ticket, 'To do')}>Unblock</button>}
+          {ticket.date === state.today && (
+            <button aria-pressed={focus === ticket} onClick={() => toggleFocus(ticket)}>
+              {focus === ticket ? 'Unfocus' : 'Focus'}
+            </button>
+          )}
+        </div>
+      )}
       <div className="cardFoot">
         {historical ? (
           <span>{key(ticket.id)}</span>

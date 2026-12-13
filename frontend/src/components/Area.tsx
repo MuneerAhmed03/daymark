@@ -1,10 +1,11 @@
 import { Plan } from '../../../shared/model'
-import { areaIcon, areaClass } from '../navigation'
+import { useWorkspace } from '../workspace'
+import { appearance } from '../navigation'
 
 export function Area({ area }: { area: Plan['area'] }) {
-  const Icon = areaIcon(area)
+  const { Icon, style } = appearance(useWorkspace().state.areaConfigs.find((a) => a.name === area))
   return (
-    <span className={'tile ' + areaClass(area)}>
+    <span className="tile" style={style}>
       <Icon size={19} />
     </span>
   )

@@ -1,3 +1,4 @@
+import { horizon, backdate } from '../limits.ts'
 import type { Store } from '../storage/store.ts'
 import { fail } from '../errors.ts'
 import { shift, weekday, type Routine } from '../../shared/model.ts'
@@ -5,7 +6,7 @@ import type { Tickets } from './tickets.ts'
 
 export function routineService(store: Store, tickets: Tickets, today: string) {
   function generate() {
-    const until = shift(today, 35)
+    const until = shift(today, horizon)
     for (const rule of store.routines().filter((rule) => rule.enabled)) {
       const last = store.lastGenerated(rule.id)
       if (last && last >= until) continue
@@ -17,7 +18,8 @@ export function routineService(store: Store, tickets: Tickets, today: string) {
     }
   }
   function create(input: Omit<Routine, 'id' | 'enabled'>) {
-    if (input.date < shift(today, -365)) fail('Choose a start date within the last year.')
+    if (input.date < shift(today, -backdate))
+      fail(`Choose a start date within the last ${backdate} days.`)
     const rule = store.insertRoutine(input)
     generate()
     return rule

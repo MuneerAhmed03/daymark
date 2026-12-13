@@ -12,7 +12,7 @@ export function NeedsReview() {
   if (!unresolved.length) return null
   return (
     <details className="delivered">
-      <summary>Needs review · {unresolved.length}</summary>
+      <summary>Earlier open tickets</summary>
       <p>Record what happened on each ticket’s day.</p>
       {unresolved.map(row)}
     </details>

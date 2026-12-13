@@ -1,6 +1,6 @@
 import type { Store } from '../storage/store.ts'
 import { fail } from '../errors.ts'
-import { isPast, type Ticket, type Plan, type Change, type Entry } from '../../shared/model.ts'
+import { closed, isPast, type Ticket, type Plan, type Change, type Entry } from '../../shared/model.ts'
 import { nextStatus } from '../../shared/lifecycle.ts'
 import { validateChange } from './guards.ts'
 
@@ -11,7 +11,7 @@ export function ticketService(store: Store, today: string, now = () => new Date(
     routineId?: number,
     imported = false,
   ) {
-    store.checkArea(input.area)
+    if (!routineId) store.checkArea(input.area)
     return store.insert(
       {
         ...input,
@@ -29,28 +29,8 @@ export function ticketService(store: Store, today: string, now = () => new Date(
   function record(ticket: Ticket, event: Entry) {
     ticket.version++
     ticket.status = event.newStatus
+    if (closed.includes(ticket.status) && store.focusId() === ticket.id) store.setFocus(null)
     return store.save(ticket, event)
-  }
-  function start(ticket: Ticket, input: Change, actionDay: string) {
-    const active = store.active()
-    if (active) {
-      if (active.id !== input.activeId) fail('Another ticket is active. Confirm the switch.', 409)
-      active.resume = input.switchNote || active.resume || active.next
-      record(active, {
-        action: 'pause',
-        previousStatus: active.status,
-        newStatus: 'Paused',
-        at: now(),
-        resume: active.resume,
-        interruptedBy: ticket.id,
-        switchReason: input.switchReason,
-        note: `Switched to DM-${ticket.id}`,
-      })
-    } else if (input.activeId !== undefined) fail('Active ticket changed. Refresh and try again.', 409)
-    if (!ticket.date) {
-      ticket.date = actionDay
-      ticket.original ||= actionDay
-    }
   }
   function transition(ticket: Ticket, input: Change, actionDay = today) {
     if (ticket.version !== input.version) fail('Ticket changed. Reopen it and try again.', 409)
@@ -59,12 +39,27 @@ export function ticketService(store: Store, today: string, now = () => new Date(
     if (!newStatus)
       fail(`Cannot ${input.action} this ${previousStatus.toLowerCase()} ticket on this day.`)
     validateChange(ticket, input)
-    if (input.action === 'start') start(ticket, input, actionDay)
+    if (input.action === 'start' && !ticket.date) {
+      ticket.date = actionDay
+      ticket.original ||= actionDay
+    }
+    if (input.interruptedBy && (input.interruptedBy === ticket.id || !store.find(input.interruptedBy)))
+      fail('Choose another ticket.')
+    for (const [kind, label] of [
+      ['block', input.reason],
+      ['skip', input.skipReason],
+      ['switch', input.switchReason],
+    ] as const) {
+      if (label && !store.reasons().some((r) => r.kind === kind && r.text === label && !r.archived))
+        fail('Choose an available reason.')
+    }
+    if (['done', 'partial'].includes(input.action))
+      input = { ...input, question: input.question ?? 'Reflection' }
     if (input.action === 'edit') {
       if (!input.plan) fail('Plan required.')
       if (ticket.date && input.plan.date !== ticket.date)
         fail('A scheduled ticket keeps its date. Create a separate ticket for another day.')
-      store.checkArea(input.plan.area)
+      if (input.plan.area !== ticket.area) store.checkArea(input.plan.area)
       Object.assign(ticket, input.plan)
       ticket.original ||= ticket.date
     }

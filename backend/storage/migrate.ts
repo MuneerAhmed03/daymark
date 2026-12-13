@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
 import { drizzle } from 'drizzle-orm/node-sqlite'
-import { areas, type Ticket, type Routine, type Entry, type TicketStatus } from '../../shared/model.ts'
+import { defaults, preferenceStore } from './preferences.ts'
+import { defaultQuestions, type AreaConfig } from '../../shared/preferences.ts'
+import {
+  reasons,
+  skipReasons,
+  switchReasons,
+  type Ticket,
+  type Routine,
+  type Entry,
+  type TicketStatus,
+} from '../../shared/model.ts'
 import { areaTable, events, routines, tickets } from './schema.ts'
 
 // Replay the legacy format independently of future workflow rule changes.
@@ -57,24 +67,56 @@ function restoreLegacy(client: DatabaseSync) {
 
 export function migrate(client: DatabaseSync) {
   const version = Number(client.prepare('PRAGMA user_version').get()?.user_version)
-  if (version === 1) return
-  if (version !== 0) throw Error('Database was created by a newer Daymark version')
+  if (version === 2) return
+  if (version !== 0 && version !== 1) throw Error('Database was created by a newer Daymark version')
   const legacy = client.prepare("SELECT 1 FROM pragma_table_info('tickets') WHERE name='body'").get()
   if (legacy)
     client.exec(`ALTER TABLE tickets RENAME TO legacy_tickets;
  ALTER TABLE routines RENAME TO legacy_routines;
  ALTER TABLE requests RENAME TO legacy_requests;
  ALTER TABLE meta RENAME TO legacy_meta;`)
-  const migration = new URL(
-    './migrations/20261213104132_relational_history/migration.sql',
-    import.meta.url,
+  const oldDefaults = ['DSA', 'Study', 'Gym', 'Food', 'Social', 'Personal', 'Rest']
+  if (version === 0) {
+    const migration = new URL(
+      './migrations/20261213104132_relational_history/migration.sql',
+      import.meta.url,
+    )
+    client.exec(readFileSync(migration, 'utf8'))
+    if (legacy)
+      for (const name of oldDefaults) client.prepare('INSERT INTO areas(name) VALUES(?)').run(name)
+  }
+  client.exec(
+    readFileSync(
+      new URL('./migrations/20261213152620_workspace_defaults/migration.sql', import.meta.url),
+      'utf8',
+    ),
   )
-  client.exec(readFileSync(migration, 'utf8'))
-  drizzle({ client })
-    .insert(areaTable)
-    .values(areas.map((name) => ({ name })))
-    .run()
   if (legacy) restoreLegacy(client)
+  const db = drizzle({ client }),
+    prefs = preferenceStore(db)
+  for (const name of oldDefaults)
+    client
+      .prepare(
+        'DELETE FROM areas WHERE name=? AND id NOT IN (SELECT area FROM tickets UNION SELECT area FROM routines)',
+      )
+      .run(name)
+  const configured: AreaConfig[] = []
+  for (const { id, name } of db.select().from(areaTable).all()) {
+    const options = defaults(configured)
+    if (name === 'Rest') options.includeInProgress = options.includeInReports = false
+    client.prepare('UPDATE areas SET options=? WHERE id=?').run(JSON.stringify(options), id)
+    configured.push({ id, name, ...options })
+  }
+  db.insert(areaTable)
+    .values({ id: '', name: '', options: defaults([]) })
+    .run()
+  for (const text of defaultQuestions) prefs.saveQuestion({ text, areaId: null })
+  for (const [kind, labels] of [
+    ['block', reasons],
+    ['skip', skipReasons],
+    ['switch', switchReasons],
+  ] as const)
+    for (const text of labels) prefs.saveReason({ kind, text, archived: false })
   if (client.prepare('PRAGMA foreign_key_check').get()) throw Error('Invalid database references')
-  client.exec('PRAGMA user_version=1')
+  client.exec('PRAGMA user_version=2')
 }

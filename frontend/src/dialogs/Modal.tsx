@@ -14,7 +14,9 @@ export function Modal() {
     <Dialog
       key={draftKey}
       title={
-        current && ['Now', 'Ticket'].includes(modal) ? `${key(current.id)} · ${current.area}` : modal
+        current && ['Now', 'Ticket'].includes(modal)
+          ? `${key(current.id)} · ${current.area || 'Uncategorized'}`
+          : modal
       }
       close={() => open()}
     >

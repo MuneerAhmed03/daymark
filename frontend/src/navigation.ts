@@ -1,17 +1,31 @@
+import type { AreaConfig } from '../../shared/preferences'
 import {
+  Circle,
+  Book,
+  Leaf,
+  Music,
+  Camera,
+  Star,
+  Heart,
+  Coffee,
+  Globe,
+  Palette,
+  Briefcase,
+  Bike,
+  Home,
+  Sparkles,
   Sun,
+  Mountain,
+  Code,
+  Pencil,
+  Flower,
+  Dumbbell,
+  Compass,
   Inbox,
   CalendarDays,
   Repeat2,
   History,
   ChartNoAxesColumn,
-  Code2,
-  BookOpen,
-  Dumbbell,
-  Utensils,
-  Users,
-  Leaf,
-  Coffee,
 } from 'lucide-react'
 
 export const nav = {
@@ -22,15 +36,33 @@ export const nav = {
   History,
   Reports: ChartNoAxesColumn,
 }
-export const icons = {
-  DSA: Code2,
-  Study: BookOpen,
-  Gym: Dumbbell,
-  Food: Utensils,
-  Social: Users,
-  Personal: Leaf,
-  Rest: Coffee,
-}
 export type Page = string
-export const areaClass = (name: string) => (Object.hasOwn(icons, name) ? name : 'Personal')
-export const areaIcon = (name: string) => icons[areaClass(name) as keyof typeof icons]
+export const icons = {
+  Book,
+  Leaf,
+  Music,
+  Camera,
+  Star,
+  Heart,
+  Coffee,
+  Globe,
+  Palette,
+  Briefcase,
+  Bike,
+  Home,
+  Sparkles,
+  Sun,
+  Mountain,
+  Code,
+  Pencil,
+  Flower,
+  Dumbbell,
+  Compass,
+}
+export function appearance(area?: AreaConfig) {
+  const color = area?.color ?? '#606861'
+  return {
+    Icon: area ? icons[area.icon] : Circle,
+    style: { color, backgroundColor: `color-mix(in srgb, ${color} 11%, white)` },
+  }
+}

@@ -30,8 +30,8 @@ export function Board() {
     if (target === 'Blocked') open('Block', ticket)
     else if (target === 'Done') open('Done', ticket)
     else if (target === 'In progress') start(ticket, false)
-    else if (ticket.status === 'In progress') open('Pause', ticket)
-    else if (ticket.status === 'Blocked') open('Unblock', ticket)
+    else if (ticket.status === 'In progress') act(ticket, { action: 'pause' })
+    else if (ticket.status === 'Blocked') act(ticket, { action: 'unblock' })
     else act(ticket, { action: 'reopen' })
   }
   return (

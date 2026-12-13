@@ -81,7 +81,7 @@ export function bindWorkspace(controller: Controller, state: State) {
   const { tickets, today, routines } = state,
     day = date || today,
     current = tickets.find((ticket) => ticket.id === selected),
-    active = tickets.find((ticket) => ticket.status === 'In progress'),
+    focus = tickets.find((ticket) => ticket.id === state.focusId),
     inbox = tickets.filter((ticket) => !ticket.date && !closed.includes(ticket.status)),
     rows = tickets.filter((ticket) => ticket.date === day).sort(sort)
   const draftKey = `${sample}:${selected}:${modal === 'Now' ? 'Ticket' : modal}`
@@ -97,10 +97,34 @@ export function bindWorkspace(controller: Controller, state: State) {
       setToast(input.action === 'comment' ? 'Comment added' : `${key(updated.id)} · ${updated.status}`)
     })
   }
-  function start(ticket: Ticket, stay = true) {
-    if (active || ticket.status === 'Blocked') open('Resume', ticket)
-    else act(ticket, { action: 'start' }, stay)
+  function start(ticket: Ticket, stay = false) {
+    act(ticket, { action: 'start' }, stay)
   }
+  type Results = {
+    areas: State['areaConfigs'][number]
+    'areas/update': State['areaConfigs'][number]
+    focus: { id: number | null }
+    questions: State['questions'][number]
+    'questions/delete': State['questions'][number]
+    settings: State['settings']
+    reasons: State['reasons'][number]
+  }
+  function configure<K extends keyof Results>(
+    path: K,
+    data: unknown,
+    after?: (result: Results[K]) => void,
+  ) {
+    run(async () => {
+      const result = await request(path, data)
+      await refresh()
+      after?.(result)
+    })
+  }
+  function toggleFocus(ticket: Ticket) {
+    configure('focus', { id: ticket === focus ? null : ticket.id })
+  }
+  const labels = (kind: State['reasons'][number]['kind']) =>
+    state.reasons.filter((r) => r.kind === kind && !r.archived).map((r) => r.text)
   return {
     ...controller,
     state,
@@ -109,7 +133,10 @@ export function bindWorkspace(controller: Controller, state: State) {
     routines,
     day,
     current,
-    active,
+    focus,
+    toggleFocus,
+    configure,
+    labels,
     inbox,
     rows,
     draftKey,

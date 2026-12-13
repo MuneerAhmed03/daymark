@@ -7,27 +7,25 @@ import { weekdays } from '../format'
 import { Landscape } from '../components/Landscape'
 import { useWorkspace } from '../workspace'
 import { useTicketList } from '../components/TicketList'
-import { NeedsReview } from './NeedsReview'
 
 export function Day() {
-  const { day, today, rows, tickets, active, page, setDate, open } = useWorkspace()
+  const { day, today, rows, tickets, focus: pin, state, page, setDate, open } = useWorkspace()
   const { section } = useTicketList()
   const [board, setBoard] = useState(() => localStorage.dayView !== 'list')
   const showBoard = page === 'Today' && board
   const done = rows.filter((ticket) => ticket.status === 'Done'),
-    focus =
-      page === 'Today' && day === today
-        ? active?.date === today
-          ? active
-          : rows.find((ticket) => ['Planned', 'Paused'].includes(ticket.status))
-        : undefined
-
+    focus = page === 'Today' && day === today && pin?.date === today ? pin : undefined
+  const locale = new Intl.Locale(navigator.language) as Intl.Locale & {
+    getWeekInfo?: () => { firstDay: number }
+    weekInfo?: { firstDay: number }
+  }
+  const first = state.settings.weekStart ?? (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 1
   return (
     <>
       {page === 'Planner' && (
         <div className="week">
           {Array.from({ length: 7 }, (_, index) => {
-            const value = shift(day, index - ((weekday(day) + 6) % 7))
+            const value = shift(day, index - ((weekday(day) + 7 - first) % 7))
             return (
               <button
                 className={value === day ? 'selected' : ''}
@@ -75,7 +73,7 @@ export function Day() {
           {board && day >= today && <small>Drag tickets between stages</small>}
         </div>
       )}
-      {page === 'Today' && day === today && <NeedsReview />}
+
       {focus ? (
         <FocusBanner focus={focus} />
       ) : (
@@ -90,6 +88,17 @@ export function Day() {
                 <Plus />
                 Plan a ticket
               </button>
+              {!tickets.length && !state.demo && (
+                <button
+                  className="pause"
+                  onClick={() => {
+                    localStorage.workspace = 'sample'
+                    location.assign('/')
+                  }}
+                >
+                  Explore sample
+                </button>
+              )}
             </div>
           </article>
         )
@@ -100,10 +109,7 @@ export function Day() {
         <>
           {section(
             'Up next',
-            rows.filter(
-              (ticket) =>
-                ticket !== focus && ['Planned', 'Paused', 'In progress'].includes(ticket.status),
-            ),
+            rows.filter((ticket) => ['Planned', 'Paused', 'In progress'].includes(ticket.status)),
           )}
           {section(
             'Blocked',
@@ -116,7 +122,7 @@ export function Day() {
         'Other outcomes',
         rows.filter((ticket) => ['Skipped', 'Partial'].includes(ticket.status)),
       )}
-      {day > shift(today, 35) && <p>Recurring tickets appear 35 days ahead.</p>}
+      {day > shift(today, state.horizon) && <p>Recurring tickets appear {state.horizon} days ahead.</p>}
     </>
   )
 }

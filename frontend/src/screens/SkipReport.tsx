@@ -1,5 +1,5 @@
 import { type summarize } from '../../../shared/reports'
-import { key, skipReasons } from '../../../shared/model'
+import { key } from '../../../shared/model'
 import { display } from '../format'
 import { useWorkspace } from '../workspace'
 
@@ -11,7 +11,7 @@ export function SkipReport({ skips }: { skips: Skips }) {
     <section>
       <h2>Why tickets were skipped</h2>
       {!skips.length && <p>No skipped tickets in these plans.</p>}
-      {[...skipReasons, undefined].map((reason) => {
+      {[...new Set(skips.map((s) => s.reason))].map((reason) => {
         const items = skips.filter((item) => item.reason === reason)
         if (!items.length) return null
         return (

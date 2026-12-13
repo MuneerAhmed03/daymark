@@ -21,7 +21,8 @@ export function Patterns({ data }: { data: ReturnType<typeof patterns> }) {
           <summary>Task switches</summary>
           {switches.map((item, index) => (
             <p key={index}>
-              {key(item.from)} → {key(item.to)} · {item.reason || 'Reason not recorded'}
+              {key(item.from)} → {item.to ? key(item.to) : 'Interruption'} ·{' '}
+              {item.reason || 'Reason not recorded'}
             </p>
           ))}
         </details>

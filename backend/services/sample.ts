@@ -4,6 +4,8 @@ import type { Store } from '../storage/store.ts'
 
 export function seedSample(store: Store, { add, transition }: Tickets, today: string) {
   if (!store.initializeSample()) return
+  for (const name of ['DSA', 'Study', 'Gym', 'Food', 'Personal', 'Social'])
+    if (!store.areas().includes(name)) store.addArea(name)
   for (let offset = -6; offset < 0; offset++) {
     const { add, transition } = ticketService(store, today, () =>
       new Date(Date.now() + offset * 86400000).toISOString(),

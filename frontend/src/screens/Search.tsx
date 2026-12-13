@@ -1,3 +1,4 @@
+import { NeedsReview } from './NeedsReview'
 import { useState } from 'react'
 
 import { key } from '../../../shared/model'
@@ -40,6 +41,7 @@ export function Search() {
 
   return (
     <>
+      {page === 'History' && <NeedsReview />}
       <div className="tools">
         <input
           placeholder="Search tickets or notes…"

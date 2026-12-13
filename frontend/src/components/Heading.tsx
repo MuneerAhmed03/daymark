@@ -4,10 +4,14 @@ import { display } from '../format'
 import { useWorkspace } from '../workspace'
 
 export function Heading() {
-  const { page, day, today, setDate, rows, open } = useWorkspace()
+  const { page, day, today, setDate, rows, open, state } = useWorkspace()
   const heading = page === 'Today' && day !== today ? display(day, { weekday: 'long' }) : page
   const showDay = page === 'Today' || page === 'Planner',
-    planned = rows.filter((ticket) => ticket.status !== 'Cancelled' && ticket.area !== 'Rest'),
+    planned = rows.filter(
+      (ticket) =>
+        ticket.status !== 'Cancelled' &&
+        state.areaConfigs.find((a) => a.name === ticket.area)?.includeInProgress !== false,
+    ),
     finished = planned.filter((ticket) => ticket.status === 'Done').length
 
   return (
@@ -46,7 +50,9 @@ export function Heading() {
               History: 'Search your tickets, notes and evidence.',
               Reports: 'Review outcomes by original planned date.',
               Routines: 'Turn weekly plans into individual tickets.',
-            }[page as string] || 'Tickets across your schedule.'}
+            }[page as string] ||
+              state.areaConfigs.find((a) => a.name === page)?.description ||
+              'Tickets across your schedule.'}
           </p>
         )}
       </div>
