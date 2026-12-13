@@ -1,0 +1,125 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import { closed, key, State, Ticket, Change } from '../../shared/model'
+import { Page } from './navigation'
+import { sort } from './format'
+import { sample, request } from './api'
+export function useController() {
+  const [state, setState] = useState<State>(),
+    [page, setPage] = useState<Page>('Today'),
+    [date, setDate] = useState(''),
+    [modal, setModal] = useState(''),
+    [selected, select] = useState<number>(),
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState(false),
+    [sidebar, setSidebar] = useState(false),
+    [toast, setToast] = useState('')
+  const refresh = async () => {
+    const result: State = await request('state')
+    setState(result)
+  }
+  useEffect(() => {
+    const load = () => {
+      if (!document.querySelector('dialog')) refresh().catch((reason) => setError(reason.message))
+    }
+    load()
+    window.addEventListener('focus', load)
+    return () => window.removeEventListener('focus', load)
+  }, [])
+  useEffect(() => {
+    if (!toast) return
+    const timeout = setTimeout(() => setToast(''), 3200)
+    return () => clearTimeout(timeout)
+  }, [toast])
+  function open(name = '', ticket?: Ticket) {
+    select(ticket?.id)
+    setModal(name)
+    setError('')
+    setSidebar(false)
+  }
+  function go(destination: Page) {
+    setPage(destination)
+    setDate('')
+    open()
+  }
+  async function run(work: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+    } catch (reason: any) {
+      setError(reason.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return {
+    state,
+    page,
+    date,
+    setDate,
+    modal,
+    selected,
+    error,
+    setError,
+    busy,
+    sidebar,
+    setSidebar,
+    setToast,
+    refresh,
+    open,
+    go,
+    run,
+    toast,
+  }
+}
+
+type Controller = ReturnType<typeof useController>
+export function bindWorkspace(controller: Controller, state: State) {
+  const { date, modal, selected, setToast, refresh, open, run } = controller
+  const { tickets, today, routines } = state,
+    day = date || today,
+    current = tickets.find((ticket) => ticket.id === selected),
+    active = tickets.find((ticket) => ticket.status === 'In progress'),
+    inbox = tickets.filter((ticket) => !ticket.date && !closed.includes(ticket.status)),
+    rows = tickets.filter((ticket) => ticket.date === day).sort(sort)
+  const draftKey = `${sample}:${selected}:${modal === 'Now' ? 'Ticket' : modal}`
+  function act(ticket: Ticket, input: Omit<Change, 'version'>, stay = false) {
+    run(async () => {
+      const updated = await request(`tickets/${ticket.id}/actions`, {
+        ...input,
+        version: ticket.version,
+      })
+      if (input.action === 'comment' || input.action === 'checkpoint') localStorage.removeItem(draftKey)
+      await refresh()
+      open(stay ? 'Ticket' : '', updated)
+      setToast(input.action === 'comment' ? 'Comment added' : `${key(updated.id)} · ${updated.status}`)
+    })
+  }
+  function start(ticket: Ticket, stay = true) {
+    if (active || ticket.status === 'Blocked') open('Resume', ticket)
+    else act(ticket, { action: 'start' }, stay)
+  }
+  return {
+    ...controller,
+    state,
+    tickets,
+    today,
+    routines,
+    day,
+    current,
+    active,
+    inbox,
+    rows,
+    draftKey,
+    act,
+    start,
+  }
+}
+export const Workspace = createContext<ReturnType<typeof bindWorkspace> | null>(null)
+export function useWorkspace() {
+  const workspace = useContext(Workspace)
+  if (!workspace) throw Error('Workspace unavailable')
+  return workspace
+}

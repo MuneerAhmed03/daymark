@@ -1,0 +1,63 @@
+import { plan, shift, type Plan } from '../../shared/model.ts'
+import type { Tickets } from './tickets.ts'
+import type { Store } from '../storage/store.ts'
+
+export function seedSample(store: Store, { add, transition }: Tickets, today: string) {
+  if (!store.initializeSample()) return
+  for (let offset = -6; offset < 0; offset++) {
+    const task = add(
+      plan.parse({
+        title: offset % 2 ? 'Review graph traversal' : 'Upper body workout',
+        area: offset % 2 ? 'DSA' : 'Gym',
+        date: shift(today, offset),
+      }),
+    )
+    transition(task, { action: 'start', version: 1 }, task.date)
+    if (offset === -3) {
+      transition(task, {
+        action: 'block',
+        version: 2,
+        note: 'Needed a worked example of BFS.',
+        reason: 'Unclear next step',
+      })
+      transition(task, { action: 'start', version: 3, note: 'Traced the example by hand.' }, task.date)
+    }
+    transition(task, {
+      action: 'done',
+      version: task.version,
+      evidence: offset % 2 ? 'Traversal notes' : 'Workout log',
+      note: offset % 2 ? 'Can now trace the queue by hand.' : 'Finished all planned sets.',
+    })
+    for (const event of task.history) event.at = new Date(Date.now() + offset * 86400000).toISOString()
+    store.save(task)
+  }
+  const make = (area: Plan['area'], title: string, next: string, time: string, goal = '', link = '') =>
+    add(plan.parse({ title, area, date: today, next, time, goal, link }))
+  const first = make('Food', 'Prep breakfast & lunch', 'Pack lunch for the day', '08:00')
+  transition(first, { action: 'start', version: 1 })
+  transition(first, {
+    action: 'done',
+    version: 2,
+    evidence: 'Two meals prepared',
+    note: 'Packed lunch before heading out.',
+  })
+  const active = make(
+    'DSA',
+    'Practice sliding window problems',
+    'Trace the first example by hand.',
+    '09:00',
+    'Solve one problem and explain when to shrink the window.',
+    'https://leetcode.com/problems/longest-substring-without-repeating-characters/',
+  )
+  transition(active, { action: 'start', version: 1 })
+  make('Study', 'Read System Design · Chapter 4', 'Open the chapter on consistent hashing.', '11:00')
+  make('Gym', 'Push day workout', 'Pack your gym bag and water bottle.', '17:30')
+  make('Social', 'Dinner with friends', 'Confirm the reservation.', '20:00')
+  make('Personal', 'Plan the week ahead', 'Pick one priority for each day.', '')
+  for (const title of [
+    'Look up a new recipe',
+    'Renew library membership',
+    'Check weekend hiking routes',
+  ])
+    add(plan.parse({ title }))
+}
