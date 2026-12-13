@@ -7,6 +7,7 @@ import { download } from '../api'
 import { useWorkspace } from '../workspace'
 import { useTicketList } from '../components/TicketList'
 import { SkipReport } from './SkipReport'
+import { AiWeeklyReview } from './ai/AiWeeklyReview'
 
 function reviewText(report: ReturnType<typeof summarize>) {
   return [
@@ -93,6 +94,7 @@ export function Reports() {
               </div>
             ))}
           </div>
+          <AiWeeklyReview from={from} to={to} />
           <details className="delivered">
             <summary>Finished during this period · {report.delivered.length} results</summary>
             <p>

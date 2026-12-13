@@ -1,0 +1,67 @@
+.aiReview {
+  margin: 0 0 24px;
+  padding: 16px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.aiReviewBar,
+.aiReviewBar h2,
+.aiSources {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aiReviewBar {
+  justify-content: space-between;
+}
+.aiReviewBar svg {
+  color: #af4826;
+}
+.aiSummary {
+  margin-top: 14px;
+}
+.aiHeadline {
+  font-size: 22px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.aiFindings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.aiExperiment {
+  border-radius: 10px;
+  background: #fff1e3;
+  padding: 12px 14px;
+}
+.aiSources {
+  margin-top: 8px;
+}
+.aiSources button {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.aiConsentCheck {
+  margin-block: 14px;
+  align-items: start;
+  line-height: 1.45;
+}
+.aiPayload pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+}
+@media (max-width: 520px) {
+  .aiFindings {
+    grid-template-columns: 1fr;
+  }
+}

@@ -5,6 +5,9 @@ services:
     environment:
       TZ: ${TZ:-Asia/Kolkata}
       DAYMARK_TOKEN: ${DAYMARK_TOKEN:?Set DAYMARK_TOKEN in .env}
+      DAYMARK_AI_MODEL: ${DAYMARK_AI_MODEL:-}
+      DAYMARK_AI_BASE_URL: ${DAYMARK_AI_BASE_URL:-}
+      DAYMARK_AI_API_KEY: ${DAYMARK_AI_API_KEY:-}
     ports:
       - "127.0.0.1:${DAYMARK_PORT:-4317}:4317"
     volumes:
