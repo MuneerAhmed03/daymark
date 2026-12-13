@@ -1,6 +1,7 @@
+import { smallStepFor } from '../../shared/patterns.ts'
 import { createHash } from 'node:crypto'
 import type { ReviewRange } from '../../shared/ai-review.ts'
-import { closed, shift, type State, type Ticket } from '../../shared/model.ts'
+import { areas, closed, shift, type State, type Ticket } from '../../shared/model.ts'
 import { fail } from '../errors.ts'
 import { provider } from './config.ts'
 
@@ -25,11 +26,16 @@ function reviewTicket(ticket: Ticket, includeDetails: boolean) {
   return {
     id: ticket.id,
     date: ticket.original,
-    area: ticket.area,
+    area: includeDetails || areas.some((area) => area === ticket.area) ? ticket.area : 'Custom',
+    origin: ticket.origin,
+    unplanned: ticket.unplanned,
+    switches: ticket.history
+      .filter((event) => event.interruptedBy)
+      .map((event) => event.switchReason ?? 'Not recorded'),
     status: ticket.status,
     blockReason: block?.reason,
     skipReason: skip?.skipReason,
-    triedSmallStep: skip?.smallStep,
+    triedSmallStep: smallStepFor(ticket),
     ...(includeDetails && {
       title: ticket.title,
       units: result?.units,
@@ -37,13 +43,17 @@ function reviewTicket(ticket: Ticket, includeDetails: boolean) {
       evidence: result?.evidence?.slice(0, 500),
       reflection: result?.note?.slice(0, 500),
       blockerNote: block?.note?.slice(0, 500),
+      resolution: ticket.history.findLast((event) => event.resolution)?.resolution?.slice(0, 500),
       skipNote: skip?.note?.slice(0, 500),
       smallStepNote: skip?.smallStepNote?.slice(0, 500),
     }),
   }
 }
 
-export function prepareReview(state: State, { from, to, includeDetails }: ReviewRange) {
+export function prepareReview(
+  state: Pick<State, 'tickets' | 'today'>,
+  { from, to, includeDetails }: ReviewRange,
+) {
   if (!provider) fail('AI weekly review is not configured on this server.', 503)
   if (from > to || to > state.today || shift(from, 6) < to)
     fail('Choose up to seven days, ending today or earlier.', 400)

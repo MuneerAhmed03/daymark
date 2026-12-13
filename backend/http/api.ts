@@ -25,7 +25,8 @@ export function createApi(personal: DatabaseSync, sample: DatabaseSync, zone: st
     const key =
       method === 'POST' && headers['idempotency-key'] ? String(headers['idempotency-key']) : undefined
     if (path.startsWith('/reports/ai/')) {
-      const snapshot = () => transaction(db, () => workspace().snapshot())
+      const snapshot = (from: string, to: string) =>
+        transaction(db, () => ({ today, tickets: workspace().scheduled(from, to) }))
       return JSON.stringify(await reviewRoute(path, method, body, key, snapshot))
     }
     return executeRequest(db, key, url.pathname + raw, () =>

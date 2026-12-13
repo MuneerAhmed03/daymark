@@ -15,6 +15,10 @@ export function TicketDetails() {
       <div className="ticket">
         <span className="badge">{current.status}</span> {display(current.date)} {clock(current.time)}
         <h2>{current.title}</h2>
+        <small>
+          Source: {current.origin}
+          {current.unplanned && ' · Unplanned work'}
+        </small>
         {(current.resume || current.next) && (
           <div className="callout">
             <strong>{current.resume ? 'Resume here' : 'First action'}</strong>
@@ -154,6 +158,15 @@ export function TicketDetails() {
             <p>
               Evidence: {entry.evidence} {entry.units} {entry.unit}
             </p>
+          )}
+          {entry.previousStatus && entry.previousStatus !== entry.newStatus && (
+            <p>
+              {entry.previousStatus} → {entry.newStatus}
+            </p>
+          )}
+          {entry.switchReason && <p>Switch: {entry.switchReason}</p>}
+          {entry.resolution && entry.resolution !== entry.note && (
+            <p>What helped: {entry.resolution}</p>
           )}
           {entry.note && <p>{entry.note}</p>}
           {entry.smallStep && (

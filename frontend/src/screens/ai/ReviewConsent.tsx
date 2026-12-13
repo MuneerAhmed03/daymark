@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReviewConfig, ReviewPreview, ReviewRange, ReviewResult } from '../../../../shared/ai-review'
+import type {
+  ReviewConfig,
+  ReviewPreview,
+  ReviewRange,
+  ReviewResult,
+} from '../../../../shared/ai-review'
 import { request } from '../../api'
 import { Dialog } from '../../components/Dialog'
 
@@ -77,7 +82,7 @@ export function ReviewConsent({
               setError('')
             }}
           />
-          Include titles, evidence, reflections, and blocker and skip notes
+          Include titles, custom area names, evidence, reflections, blocker resolutions and notes
         </label>
         {preview && <ReviewData preview={preview} />}
         {error && (

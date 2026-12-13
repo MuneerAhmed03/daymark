@@ -1,16 +1,16 @@
 import { Settings2, ChevronRight, Import } from 'lucide-react'
-import { areas } from '../../../shared/model'
-import { nav, icons, pages, Page } from '../navigation'
+
+import { nav, areaIcon, areaClass, Page } from '../navigation'
 import { sample } from '../api'
 import { useWorkspace } from '../workspace'
 
 export function Sidebar() {
-  const { page, go, inbox, open } = useWorkspace()
+  const { page, go, inbox, open, state } = useWorkspace()
   function navigate(name: Page) {
-    const Icon = pages[name]
+    const Icon = Object.hasOwn(nav, name) ? nav[name as keyof typeof nav] : areaIcon(name)
     return (
       <button key={name} className={page === name ? 'selected' : ''} onClick={() => go(name)}>
-        <Icon className={name in icons ? name : ''} />
+        <Icon className={Object.hasOwn(nav, name) ? '' : areaClass(name)} />
         {name}
         {name === 'Inbox' && inbox.length > 0 && <span className="count">{inbox.length}</span>}
       </button>
@@ -27,7 +27,7 @@ export function Sidebar() {
         <nav>
           {(Object.keys(nav) as Page[]).map(navigate)}
           <div className="caption">Areas</div>
-          {areas.map(navigate)}
+          {state.areas.map(navigate)}
         </nav>
         <div className="bottom">
           <button onClick={() => open('Import')}>

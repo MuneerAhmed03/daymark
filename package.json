@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "db:generate": "drizzle-kit generate",
     "typecheck": "tsc -b",
     "build": "npm run typecheck && vite build frontend --outDir ../dist --emptyOutDir",
     "start": "node backend/server.ts"
@@ -14,6 +16,7 @@
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "drizzle-orm": "1.0.0-rc.6",
     "lucide-react": "^1.91.0",
     "papaparse": "^5.7.1",
     "prettier": "^3.10.2",
@@ -22,5 +25,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "1.0.0-rc.6"
   }
 }

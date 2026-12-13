@@ -74,6 +74,7 @@ function describeError(error: unknown) {
   }
   if (error instanceof SyntaxError) return { status: 400, message: error.message }
   if (error instanceof RequestError) return error
-  console.error(error)
+  // Drizzle errors can include ticket text in bound parameters.
+  console.error('Request failed:', error instanceof Error ? error.name : 'Unknown error')
   return { status: 500, message: 'Server error' }
 }

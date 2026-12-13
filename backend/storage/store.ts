@@ -1,55 +1,64 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { Ticket, Routine } from '../../shared/model.ts'
+import { drizzle } from 'drizzle-orm/node-sqlite'
+import { eq } from 'drizzle-orm'
+import { areaTable, meta, routines, tickets } from './schema.ts'
+import { ticketRepository } from './tickets.ts'
+import type { Routine } from '../../shared/model.ts'
+import { fail } from '../errors.ts'
 
 export type Store = ReturnType<typeof createStore>
-export function createStore(db: DatabaseSync) {
-  const tickets = () =>
-    db
-      .prepare('SELECT body FROM tickets ORDER BY id')
-      .all()
-      .map((row) => JSON.parse(String(row.body)) as Ticket)
-  const routines = () =>
-    db
-      .prepare('SELECT body FROM routines')
-      .all()
-      .map((row) => JSON.parse(String(row.body)) as Routine)
-  function save(ticket: Ticket) {
-    db.prepare('UPDATE tickets SET body=? WHERE id=?').run(JSON.stringify(ticket), ticket.id)
-    return ticket
-  }
-
-  function reserveTicket(occurrence: string | null) {
-    return Number(
-      db.prepare('INSERT INTO tickets(occurrence) VALUES(?)').run(occurrence).lastInsertRowid,
-    )
-  }
-  function reserveRoutine() {
-    return Number(db.prepare('INSERT INTO routines DEFAULT VALUES').run().lastInsertRowid)
-  }
-  function saveRoutine(rule: Routine) {
-    db.prepare('UPDATE routines SET body=? WHERE id=?').run(JSON.stringify(rule), rule.id)
-  }
-  function lastGenerated(id: number) {
-    return db.prepare('SELECT value FROM meta WHERE key=?').get(`rule${id}`)?.value as
-      string | undefined
-  }
-  function markGenerated(id: number, day: string) {
-    db.prepare('INSERT OR REPLACE INTO meta VALUES(?,?)').run(`rule${id}`, day)
-  }
+export function createStore(client: DatabaseSync) {
+  const db = drizzle({ client })
   function initializeSample() {
-    if (db.prepare('SELECT id FROM tickets LIMIT 1').get()) return false
-    db.exec('INSERT INTO tickets(id) VALUES(100);DELETE FROM tickets;')
+    if (db.select({ id: tickets.id }).from(tickets).get()) return false
+    client.exec(
+      "INSERT INTO sqlite_sequence(name,seq) SELECT 'tickets',100 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='tickets')",
+    )
     return true
   }
+  function addArea(name: string) {
+    if (!db.insert(areaTable).values({ name }).onConflictDoNothing().returning().get())
+      fail('Area already exists', 409)
+    return { name }
+  }
+  function checkArea(name: string) {
+    if (!db.select().from(areaTable).where(eq(areaTable.name, name)).get())
+      fail(`Unknown area: ${name}. Add it in Settings first.`)
+  }
+  function insertRoutine(input: Omit<Routine, 'id' | 'enabled'>) {
+    checkArea(input.area)
+    return db
+      .insert(routines)
+      .values({ ...input, enabled: true })
+      .returning()
+      .get()
+  }
   return {
-    tickets,
-    routines,
-    save,
-    reserveTicket,
-    reserveRoutine,
-    saveRoutine,
-    lastGenerated,
-    markGenerated,
+    ...ticketRepository(db),
     initializeSample,
+    addArea,
+    checkArea,
+    insertRoutine,
+    areas: () =>
+      db
+        .select()
+        .from(areaTable)
+        .all()
+        .map((row) => row.name),
+    routines: () => db.select().from(routines).orderBy(routines.id).all(),
+    saveRoutine: (rule: Routine) =>
+      db.update(routines).set({ enabled: rule.enabled }).where(eq(routines.id, rule.id)).run(),
+    lastGenerated: (id: number) =>
+      db
+        .select()
+        .from(meta)
+        .where(eq(meta.key, `rule${id}`))
+        .get()?.value,
+    markGenerated: (id: number, value: string) =>
+      db
+        .insert(meta)
+        .values({ key: `rule${id}`, value })
+        .onConflictDoUpdate({ target: meta.key, set: { value } })
+        .run(),
   }
 }

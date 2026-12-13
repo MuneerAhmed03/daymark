@@ -1,10 +1,10 @@
 import { Plan } from '../../../shared/model'
-import { icons } from '../navigation'
+import { areaIcon, areaClass } from '../navigation'
 
 export function Area({ area }: { area: Plan['area'] }) {
-  const Icon = icons[area]
+  const Icon = areaIcon(area)
   return (
-    <span className={'tile ' + area}>
+    <span className={'tile ' + areaClass(area)}>
       <Icon size={19} />
     </span>
   )

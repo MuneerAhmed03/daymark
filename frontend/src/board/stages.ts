@@ -1,3 +1,4 @@
+import { nextStatus } from '../../../shared/lifecycle'
 import type { Ticket } from '../../../shared/model'
 
 export const stages = ['To do', 'In progress', 'Blocked', 'Done'] as const
@@ -10,6 +11,17 @@ export function stageOf(ticket: Ticket) {
 export function allows(ticket: Ticket, target: Stage) {
   const source = stageOf(ticket)
   if (source === target) return false
-  if (source === 'Done') return target === 'To do'
-  return target !== 'Done' || source === 'In progress'
+  const action =
+    target === 'In progress'
+      ? 'start'
+      : target === 'Blocked'
+        ? 'block'
+        : target === 'Done'
+          ? 'done'
+          : source === 'Blocked'
+            ? 'unblock'
+            : source === 'In progress'
+              ? 'pause'
+              : 'reopen'
+  return Boolean(nextStatus(ticket.status, action, false))
 }

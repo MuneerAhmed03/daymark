@@ -1,3 +1,4 @@
+import { patterns } from './patterns.ts'
 import { areas, type Ticket } from './model.ts'
 
 export function summarize(tickets: Ticket[], from: string, to: string, zone: string) {
@@ -34,7 +35,7 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
       ticket.area !== 'Rest' &&
       ticket.status !== 'Cancelled',
   )
-  const groups = areas
+  const groups = [...new Set([...areas, ...selected.map((ticket) => ticket.area)])]
     .map((area) => {
       const rows = selected.filter((ticket) => ticket.area === area)
       const count = (status: string) => rows.filter((ticket) => ticket.status === status).length
@@ -80,7 +81,7 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
           reason: event.reason,
           note: event.note,
           resumed: next?.action === 'start',
-          resolution: next?.action !== 'skip' ? next?.note : undefined,
+          resolution: next?.resolution,
         },
       ]
     }),
@@ -104,6 +105,7 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
     from,
     to,
     groups,
+    patterns: patterns(selected, zone),
     blocks,
     skips,
     delivered,
