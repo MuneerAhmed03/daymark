@@ -1,3 +1,4 @@
+import { PAGE } from '../../../shared/constants'
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { Plan } from '../../../shared/model'
@@ -20,7 +21,7 @@ export function ImportTickets() {
         onClick={() =>
           download(
             'template.csv',
-            `title,area,date,time,next,goal,why,link,order,unplanned\nPractice arrays,DSA,${today},09:00,Open notes,Solve a problem,Interview prep,,10,false`,
+            `title,area,date,time,next,goal,why,link,unplanned\nReview notes,,${today},09:00,Open notes,Write summary,Prepare for meeting,,false`,
           )
         }
       >
@@ -48,14 +49,15 @@ export function ImportTickets() {
           setRaw(event.target.value)
           setPreview([])
         }}
-        placeholder={'title,area,date\nPush day,Gym,' + today}
+        placeholder={'title,area,date\nReview notes,,' + today}
       />
       {preview.length > 0 ? (
         <>
           <div className="preview">
             {preview.map((item, index) => (
               <p key={index}>
-                {index + 1}. {item.title} · {item.area} · {item.date || 'Inbox'}
+                {index + 1}. {item.title}
+                {item.area && ` · ${item.area}`} · {item.date || PAGE.inbox}
               </p>
             ))}
           </div>
@@ -93,7 +95,9 @@ export function ImportTickets() {
                 if (parsed.errors.length) throw Error(parsed.errors[0].message)
                 data = parsed.data.map((item) =>
                   Object.fromEntries(
-                    Object.entries(item).filter(([, value]) => value !== '' && value != null),
+                    Object.entries(item).filter(
+                      ([field, value]) => field !== 'order' && value !== '' && value != null,
+                    ),
                   ),
                 )
               }

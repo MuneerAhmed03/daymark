@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { areaTable, meta, routines, tickets } from './schema.ts'
 import { ticketRepository } from './tickets.ts'
 import type { Routine } from '../../shared/model.ts'
-import { fail } from '../errors.ts'
+import { preferenceStore } from './preferences.ts'
 
 export type Store = ReturnType<typeof createStore>
 export function createStore(client: DatabaseSync) {
@@ -16,36 +16,28 @@ export function createStore(client: DatabaseSync) {
     )
     return true
   }
-  function addArea(name: string) {
-    if (!db.insert(areaTable).values({ name }).onConflictDoNothing().returning().get())
-      fail('Area already exists', 409)
-    return { name }
-  }
-  function checkArea(name: string) {
-    if (!db.select().from(areaTable).where(eq(areaTable.name, name)).get())
-      fail(`Unknown area: ${name}. Add it in Settings first.`)
-  }
+  const prefs = preferenceStore(db)
   function insertRoutine(input: Omit<Routine, 'id' | 'enabled'>) {
-    checkArea(input.area)
-    return db
+    const row = db
       .insert(routines)
-      .values({ ...input, enabled: true })
+      .values({ ...input, area: prefs.areaId(input.area), enabled: true })
       .returning()
       .get()
+    return { ...row, area: input.area }
   }
   return {
-    ...ticketRepository(db),
+    ...prefs,
+    ...ticketRepository(db, prefs.areaId),
     initializeSample,
-    addArea,
-    checkArea,
     insertRoutine,
-    areas: () =>
+    routines: () =>
       db
         .select()
-        .from(areaTable)
+        .from(routines)
+        .innerJoin(areaTable, eq(areaTable.id, routines.area))
+        .orderBy(routines.id)
         .all()
-        .map((row) => row.name),
-    routines: () => db.select().from(routines).orderBy(routines.id).all(),
+        .map((row) => ({ ...row.routines, area: row.areas.name })),
     saveRoutine: (rule: Routine) =>
       db.update(routines).set({ enabled: rule.enabled }).where(eq(routines.id, rule.id)).run(),
     lastGenerated: (id: number) =>

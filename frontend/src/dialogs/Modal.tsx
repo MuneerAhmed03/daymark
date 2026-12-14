@@ -1,3 +1,5 @@
+import { DIALOG } from '../constants'
+import { TicketMenu } from '../components/TicketMenu'
 import { key } from '../../../shared/model'
 import { Dialog } from '../components/Dialog'
 import { useWorkspace } from '../workspace'
@@ -10,21 +12,24 @@ import { TransitionForm } from './TransitionForm'
 export function Modal() {
   const { current, modal, draftKey, open, error } = useWorkspace()
   if (!modal) return null
+  const details = modal === DIALOG.now || modal === DIALOG.ticket
   return (
     <Dialog
-      key={draftKey}
-      title={
-        current && ['Now', 'Ticket'].includes(modal) ? `${key(current.id)} · ${current.area}` : modal
-      }
+      key={modal === DIALOG.createTicket ? `${draftKey}:${current?.version}` : draftKey}
+      actions={current && details ? <TicketMenu ticket={current} stay /> : null}
+      title={current && details ? [key(current.id), current.area].filter(Boolean).join(' · ') : modal}
       close={() => open()}
     >
-      {modal === 'Settings' ? (
+      {modal === DIALOG.settings ? (
         <Settings />
-      ) : modal === 'Import' ? (
+      ) : modal === DIALOG.import ? (
         <ImportTickets />
-      ) : ['New ticket', 'New routine', 'Edit', 'Quick capture'].includes(modal) ? (
+      ) : modal === DIALOG.createTicket ||
+        modal === DIALOG.newTicket ||
+        modal === DIALOG.newRoutine ||
+        modal === DIALOG.capture ? (
         <PlanForm />
-      ) : ['Now', 'Ticket'].includes(modal) ? (
+      ) : details ? (
         <TicketDetails />
       ) : (
         <TransitionForm />

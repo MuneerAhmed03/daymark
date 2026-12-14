@@ -68,12 +68,12 @@
   gap: 15px;
   padding: 12px 18px;
 }
-.pause {
+.sampleLink {
   font-size: 13px;
   padding: 11px 14px;
   gap: 7px;
 }
-.pause svg {
+.sampleLink svg {
   width: 15px;
 }
 .sectionTitle {
@@ -144,39 +144,16 @@ i {
   width: 20px;
   height: 20px;
 }
-.DSA {
-  color: #396fbc;
-  --tint: #e7f0fd;
-}
-.Study {
-  color: #805cc2;
-  --tint: #f0eafd;
-}
-.Gym {
-  color: #db703c;
-  --tint: #ffeddf;
-}
-.Food {
-  color: #418764;
-  --tint: #e4f4e7;
-}
-.Social {
-  color: #c2567b;
-  --tint: #fce8ef;
-}
-.Personal {
-  color: #268a8a;
-  --tint: #def4f1;
-}
-.Rest {
-  color: #96713c;
-  --tint: #f9efd7;
-}
 .when {
   font-size: 12px;
   color: #72756d;
   width: 106px;
   gap: 7px;
+}
+.row .createTicket {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 8px 10px;
 }
 .start {
   border: 1px solid var(--border);

@@ -21,12 +21,13 @@ test('AI preview hides custom labels and free text until enabled; stale confirma
       ),
     )
   const date = (await call('state')).today
-  await call('areas', { name: 'Private area' })
+  const area = await call('areas', { name: 'Private area' })
+  await call('reasons', { kind: 'block', text: 'Private reason' })
   await call('tickets', { title: 'Private title', area: 'Private area', date })
   await call('tickets/1/actions', {
     version: 1,
     action: 'block',
-    reason: 'Interrupted',
+    reason: 'Private reason',
     note: 'Private blocker',
   })
   await call('tickets/1/actions', { version: 2, action: 'unblock', resolution: 'Private resolution' })
@@ -34,10 +35,22 @@ test('AI preview hides custom labels and free text until enabled; stale confirma
   const preview = await call('reports/ai/preview', range)
   assert.doesNotMatch(preview.payload, /Private/)
   const detailed = await call('reports/ai/preview', { ...range, includeDetails: true })
-  assert.match(detailed.payload, /Private area/)
-  assert.match(detailed.payload, /Private resolution/)
-  await call('tickets/1/actions', { version: 3, action: 'start' })
+  assert.doesNotMatch(detailed.payload, /Private area/)
+  assert.match(detailed.payload, /Private reason/)
+  await call('areas/update', { ...area, shareNameWithAI: true })
+  await call('settings', { ...(await call('state')).settings, aiInstructions: 'Emphasize progress' })
+  const shared = await call('reports/ai/preview', range)
+  assert.match(shared.payload, /Private area/)
+  assert.match(shared.payload, /Emphasize progress/)
+  assert.doesNotMatch(shared.payload, /Private title/)
   await assert.rejects(call('reports/ai/generate', { ...range, digest: preview.digest }), {
     status: 409,
   })
+  assert.match(detailed.payload, /Private resolution/)
+  await call('tickets/1/actions', { version: 3, action: 'start' })
+  await assert.rejects(call('reports/ai/generate', { ...range, digest: shared.digest }), {
+    status: 409,
+  })
+  await call('areas/update', { ...area, includeInReports: false })
+  await assert.rejects(call('reports/ai/preview', range), { status: 400 })
 })

@@ -1,7 +1,16 @@
+import { STATUS, ACTION, completionStates, completionActions, resumeActions } from './constants.ts'
 import { patterns } from './patterns.ts'
-import { areas, type Ticket } from './model.ts'
+import type { AreaConfig } from './preferences.ts'
+import { type Ticket } from './model.ts'
 
-export function summarize(tickets: Ticket[], from: string, to: string, zone: string) {
+export function summarize(
+  tickets: Ticket[],
+  from: string,
+  to: string,
+  zone: string,
+  configs: AreaConfig[] = [],
+) {
+  const excluded = new Set(configs.filter((a) => !a.includeInReports).map((a) => a.name))
   const local = new Intl.DateTimeFormat('sv-SE', {
     timeZone: zone,
     year: 'numeric',
@@ -9,10 +18,8 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
     day: '2-digit',
   })
   const delivered = tickets.flatMap((ticket) => {
-    if (!['Done', 'Partial'].includes(ticket.status) || ticket.area === 'Rest') return []
-    const outcome = ticket.history.findLast(
-      (event) => event.action === 'done' || event.action === 'partial',
-    )
+    if (!completionStates.includes(ticket.status) || excluded.has(ticket.area)) return []
+    const outcome = ticket.history.findLast((event) => completionActions.includes(event.action))
     if (!outcome) return []
     const day = local.format(new Date(outcome.at))
     return day >= from && day <= to
@@ -32,17 +39,17 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
     (ticket) =>
       ticket.original >= from &&
       ticket.original <= to &&
-      ticket.area !== 'Rest' &&
-      ticket.status !== 'Cancelled',
+      !excluded.has(ticket.area) &&
+      ticket.status !== STATUS.cancelled,
   )
-  const groups = [...new Set([...areas, ...selected.map((ticket) => ticket.area)])]
+  const groups = [...new Set([...selected.map((ticket) => ticket.area)])]
     .map((area) => {
       const rows = selected.filter((ticket) => ticket.area === area)
       const count = (status: string) => rows.filter((ticket) => ticket.status === status).length
       const units: Record<string, number> = Object.create(null)
       for (const ticket of rows) {
-        const last = ticket.history.findLast((event) => ['done', 'partial'].includes(event.action))
-        if (['Done', 'Partial'].includes(ticket.status) && last?.unit && last.units != null)
+        const last = ticket.history.findLast((event) => completionActions.includes(event.action))
+        if (completionStates.includes(ticket.status) && last?.unit && last.units != null)
           units[last.unit] = (units[last.unit] ?? 0) + last.units
       }
       return {
@@ -50,16 +57,16 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
         planned: rows.length,
         started: rows.filter(
           (ticket) =>
-            ['Done', 'Partial'].includes(ticket.status) ||
-            ticket.history.some((event) => event.action === 'start'),
+            completionStates.includes(ticket.status) ||
+            ticket.history.some((event) => event.action === ACTION.start),
         ).length,
-        done: count('Done'),
-        partial: count('Partial'),
-        skipped: count('Skipped'),
-        blocked: count('Blocked'),
+        done: count(STATUS.done),
+        partial: count(STATUS.partial),
+        skipped: count(STATUS.skipped),
+        blocked: count(STATUS.blocked),
         moved: rows.filter((ticket) =>
           ticket.history.some(
-            (event) => event.action === 'edit' && event.plan?.date !== ticket.original,
+            (event) => event.action === ACTION.edit && event.plan?.date !== ticket.original,
           ),
         ).length,
         units,
@@ -68,10 +75,12 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
     .filter((group) => group.planned)
   const blocks = selected.flatMap((ticket) =>
     ticket.history.flatMap((event, index) => {
-      if (event.action !== 'block') return []
+      if (event.action !== ACTION.block) return []
       const next = ticket.history
         .slice(index + 1)
-        .find((item) => ['start', 'unblock', 'skip', 'cancel', 'partial', 'done'].includes(item.action))
+        .find((item) =>
+          [...resumeActions, ACTION.skip, ACTION.cancel, ...completionActions].includes(item.action),
+        )
       return [
         {
           id: ticket.id,
@@ -80,15 +89,15 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
           at: event.at,
           reason: event.reason,
           note: event.note,
-          resumed: next?.action === 'start',
+          resumed: next?.action === ACTION.start,
           resolution: next?.resolution,
         },
       ]
     }),
   )
   const skips = selected.flatMap((ticket) => {
-    if (ticket.status !== 'Skipped') return []
-    const event = ticket.history.findLast((entry) => entry.action === 'skip')
+    if (ticket.status !== STATUS.skipped) return []
+    const event = ticket.history.findLast((entry) => entry.action === ACTION.skip)
     return [
       {
         id: ticket.id,
@@ -111,7 +120,7 @@ export function summarize(tickets: Ticket[], from: string, to: string, zone: str
     delivered,
     zone,
     planned: selected.length,
-    done: selected.filter((ticket) => ticket.status === 'Done').length,
+    done: selected.filter((ticket) => ticket.status === STATUS.done).length,
     ids: selected.map((ticket) => ticket.id),
   }
 }

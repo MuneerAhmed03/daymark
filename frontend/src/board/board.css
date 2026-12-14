@@ -36,7 +36,6 @@
 .laneHeading,
 .cardMeta,
 .cardFoot,
-.moveMenu,
 .areaTag,
 .cardFoot span,
 .grip {
@@ -164,6 +163,18 @@
   padding: 4px 7px;
   border-radius: 6px;
 }
+.cardMeta {
+  flex-wrap: nowrap;
+}
+.cardMeta .ticketMenu {
+  margin-block: -4px;
+  margin-right: -5px;
+}
+@media (any-pointer: fine) and (not (any-pointer: coarse)) {
+  .cardMeta .grip {
+    display: none;
+  }
+}
 .grip {
   margin-left: auto;
   color: #969891;
@@ -206,28 +217,6 @@
 .reason {
   color: var(--accent);
   font-weight: 600;
-}
-.moveMenu {
-  position: relative;
-  gap: 1px;
-  font-weight: 550;
-  padding: 7px 0;
-}
-.moveMenu select {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  padding: 0;
-}
-.moveMenu:hover,
-.moveMenu:focus-within {
-  color: #b84419;
-}
-.moveMenu:focus-within {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
 }
 .dropHint {
   text-align: center;

@@ -1,3 +1,4 @@
+import { DIALOG } from '../constants'
 import { Plus, ChevronRight, Menu, PanelLeft, Feather } from 'lucide-react'
 import { useWorkspace } from '../workspace'
 
@@ -14,13 +15,13 @@ export function Header() {
         </span>
         <strong>{page}</strong>
         <div className="spacer" />
-        <button className="outline" onClick={() => open('Quick capture')}>
+        <button className="outline" onClick={() => open(DIALOG.capture)}>
           <Feather />
-          Quick capture
+          {DIALOG.capture}
         </button>
-        <button className="primary" onClick={() => open('New ticket')}>
+        <button className="primary" onClick={() => open(DIALOG.newTicket)}>
           <Plus />
-          New ticket
+          {DIALOG.newTicket}
         </button>
       </header>
     </>

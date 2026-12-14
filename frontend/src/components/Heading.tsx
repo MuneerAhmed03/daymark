@@ -1,14 +1,20 @@
+import { DIALOG, LABEL } from '../constants'
+import { STATUS, PAGE } from '../../../shared/constants'
 import { CalendarDays, Plus, ChevronRight, ChevronLeft, Check } from 'lucide-react'
 import { shift } from '../../../shared/model'
 import { display } from '../format'
 import { useWorkspace } from '../workspace'
 
 export function Heading() {
-  const { page, day, today, setDate, rows, open } = useWorkspace()
-  const heading = page === 'Today' && day !== today ? display(day, { weekday: 'long' }) : page
-  const showDay = page === 'Today' || page === 'Planner',
-    planned = rows.filter((ticket) => ticket.status !== 'Cancelled' && ticket.area !== 'Rest'),
-    finished = planned.filter((ticket) => ticket.status === 'Done').length
+  const { page, day, today, setDate, rows, open, state } = useWorkspace()
+  const heading = page === PAGE.today && day !== today ? display(day, { weekday: 'long' }) : page
+  const showDay = page === PAGE.today || page === PAGE.planner,
+    planned = rows.filter(
+      (ticket) =>
+        ticket.status !== STATUS.cancelled &&
+        state.areaConfigs.find((a) => a.name === ticket.area)?.includeInProgress !== false,
+    ),
+    finished = planned.filter((ticket) => ticket.status === STATUS.done).length
 
   return (
     <div className="line heading">
@@ -37,16 +43,18 @@ export function Heading() {
             <button aria-label="Next day" onClick={() => setDate(shift(day, 1))}>
               <ChevronRight />
             </button>
-            {day !== today && <button onClick={() => setDate('')}>Today</button>}
+            {day !== today && <button onClick={() => setDate('')}>{PAGE.today}</button>}
           </div>
         ) : (
           <p>
             {{
               Inbox: 'Thoughts to sort when you’re ready.',
-              History: 'Search your tickets, notes and evidence.',
+              History: 'Search your tickets, comments and evidence.',
               Reports: 'Review outcomes by original planned date.',
               Routines: 'Turn weekly plans into individual tickets.',
-            }[page as string] || 'Tickets across your schedule.'}
+            }[page as string] ||
+              state.areaConfigs.find((a) => a.name === page)?.description ||
+              'Tickets across your schedule.'}
           </p>
         )}
       </div>
@@ -64,14 +72,14 @@ export function Heading() {
             <strong>
               {finished} of {planned.length}
             </strong>
-            <small>Completed</small>
+            <small>{LABEL.completed}</small>
           </div>
         </div>
       )}
-      {page === 'Routines' && (
-        <button className="dark" onClick={() => open('New routine')}>
+      {page === PAGE.routines && (
+        <button className="dark" onClick={() => open(DIALOG.newRoutine)}>
           <Plus />
-          New routine
+          {DIALOG.newRoutine}
         </button>
       )}
     </div>

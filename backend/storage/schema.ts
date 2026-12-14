@@ -1,3 +1,4 @@
+import { STATUS, reasonKinds, HISTORY } from '../../shared/constants.ts'
 import { sql } from 'drizzle-orm'
 import {
   sqliteTable,
@@ -9,35 +10,46 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core'
-import {
-  states,
-  actions,
-  origins,
-  reasons,
-  skipReasons,
-  smallStepAnswers,
-  switchReasons,
-  type Plan,
-} from '../../shared/model.ts'
+import { states, actions, origins, smallStepAnswers, type Plan } from '../../shared/model.ts'
 
 function allowed(column: AnySQLiteColumn, values: readonly string[]) {
   const list = values.map((value) => `'${value.replaceAll("'", "''")}'`).join(',')
   return check(`${column.name}_allowed`, sql`${column} in (${sql.raw(list)})`)
 }
-export const areaTable = sqliteTable('areas', { name: text().primaryKey() })
+export const areaTable = sqliteTable('areas', {
+  id: text().primaryKey(),
+  name: text().notNull().unique(),
+  options: text({ mode: 'json' })
+    .$type<Omit<import('../../shared/preferences.ts').AreaConfig, 'id' | 'name'>>()
+    .notNull(),
+})
+export const questions = sqliteTable('questions', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  text: text().notNull(),
+  areaId: text().references(() => areaTable.id),
+})
+export const reasonTable = sqliteTable(
+  'reasons',
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    kind: text({ enum: reasonKinds }).notNull(),
+    text: text().notNull(),
+    archived: integer({ mode: 'boolean' }).notNull(),
+  },
+  (table) => [uniqueIndex('reason_label').on(table.kind, table.text)],
+)
 const id = () => integer().primaryKey({ autoIncrement: true })
 const fields = () => ({
   title: text().notNull(),
   area: text()
     .notNull()
-    .references(() => areaTable.name),
+    .references(() => areaTable.id),
   date: text().notNull(),
   time: text().notNull(),
   next: text().notNull(),
   goal: text().notNull(),
   why: text().notNull(),
   link: text().notNull(),
-  order: integer().notNull(),
 })
 export const routines = sqliteTable('routines', {
   id: id(),
@@ -61,15 +73,23 @@ export const tickets = sqliteTable(
   (table) => [
     allowed(table.status, states),
     allowed(table.origin, origins),
-    uniqueIndex('one_active')
-      .on(table.status)
-      .where(sql`${table.status} = 'In progress'`),
     uniqueIndex('occurrence').on(table.routineId, table.date),
     index('schedule').on(table.date, table.area),
     index('original_date').on(table.original),
   ],
 )
-const eventActions = ['created', ...actions] as const
+// Old events keep their exact action and statuses after an upgrade.
+const eventActions = [HISTORY.created, HISTORY.pause, ...actions] as const
+const historicalStates = [
+  STATUS.planned,
+  STATUS.inProgress,
+  HISTORY.paused,
+  STATUS.blocked,
+  STATUS.done,
+  STATUS.partial,
+  STATUS.skipped,
+  STATUS.cancelled,
+] as const
 export const events = sqliteTable(
   'ticket_events',
   {
@@ -79,16 +99,17 @@ export const events = sqliteTable(
       .references(() => tickets.id),
     at: text().notNull(),
     action: text({ enum: eventActions }).notNull(),
-    previousStatus: text({ enum: states }),
-    newStatus: text({ enum: states }).notNull(),
-    reason: text({ enum: reasons }),
-    skipReason: text({ enum: skipReasons }),
+    previousStatus: text({ enum: historicalStates }),
+    newStatus: text({ enum: historicalStates }).notNull(),
+    reason: text(),
+    skipReason: text(),
     smallStep: text({ enum: smallStepAnswers }),
-    switchReason: text({ enum: switchReasons }),
+    switchReason: text(),
     interruptedBy: integer().references(() => tickets.id),
     resolution: text(),
     note: text(),
     evidence: text(),
+    question: text(),
     unit: text(),
     units: real(),
     resume: text(),
@@ -100,12 +121,9 @@ export const events = sqliteTable(
   },
   (table) => [
     allowed(table.action, eventActions),
-    allowed(table.previousStatus, states),
-    allowed(table.newStatus, states),
-    allowed(table.reason, reasons),
-    allowed(table.skipReason, skipReasons),
+    allowed(table.previousStatus, historicalStates),
+    allowed(table.newStatus, historicalStates),
     allowed(table.smallStep, smallStepAnswers),
-    allowed(table.switchReason, switchReasons),
     index('timeline').on(table.ticketId, table.id),
     index('action_date').on(table.action, table.at),
   ],

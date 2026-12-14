@@ -120,10 +120,27 @@ input[type='checkbox'] {
   margin-top: 9px;
   font-size: 13px;
 }
-.event strong {
-  text-transform: capitalize;
+.activityTabs {
+  display: flex;
+  gap: 18px;
+  margin: 18px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.activityTabs button {
+  padding: 10px 2px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: #696d65;
+}
+.activityTabs button[aria-pressed='true'] {
+  border-color: #dd5e32;
+  color: #272923;
+}
+.event p {
+  margin: 6px 0 0;
 }
 .event small {
+  margin-bottom: 6px;
   font-size: 11px;
 }
 .error {
@@ -149,4 +166,66 @@ a {
   color: #ac4d23;
   display: inline-block;
   margin-top: 10px;
+}
+.preferences {
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.preferences summary {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.preferences summary .tile {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.preferences[open] > summary {
+  margin-bottom: 16px;
+}
+.editor,
+.questionEditor {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editor {
+  padding: 14px;
+  background: #f8f8f5;
+  border-radius: 12px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0;
+}
+.choices button {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+}
+.choices [aria-pressed='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.reasonRow {
+  flex-direction: row;
+  align-items: center;
+  margin: 8px 0;
+  gap: 6px;
+}
+.questionEditor button {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #f3f4f0;
+  font-size: 12px;
+}
+.questionEditor button:hover {
+  background: #ffe6db;
+  color: #95330f;
 }

@@ -1,9 +1,13 @@
+import { ACTION } from '../../shared/constants.ts'
 import { and, eq, gt, inArray, between, or, type SQL } from 'drizzle-orm'
 import type { NodeSQLiteDatabase } from 'drizzle-orm/node-sqlite'
 import { shift, type Entry, type Ticket } from '../../shared/model.ts'
-import { tickets, events } from './schema.ts'
+import { areaTable, tickets, events } from './schema.ts'
 
-export function ticketRepository(db: NodeSQLiteDatabase) {
+export function ticketRepository(
+  db: NodeSQLiteDatabase,
+  areaId: (name: string, allowArchived?: boolean) => string,
+) {
   function list(where?: SQL): Ticket[] {
     const rows = db.select().from(tickets).where(where).orderBy(tickets.id).all()
     if (!rows.length) return []
@@ -22,14 +26,26 @@ export function ticketRepository(db: NodeSQLiteDatabase) {
       )
       grouped.set(ticketId, entries)
     }
+    const names = new Map(
+      db
+        .select()
+        .from(areaTable)
+        .all()
+        .map((a) => [a.id, a.name]),
+    )
     return rows.map((row) => ({
       ...row,
+      area: names.get(row.area)!,
       routineId: row.routineId ?? undefined,
       history: grouped.get(row.id) ?? [],
     }))
   }
   function insert(input: Omit<Ticket, 'id' | 'history'>, created: Entry): Ticket {
-    const { id } = db.insert(tickets).values(input).returning({ id: tickets.id }).get()
+    const { id } = db
+      .insert(tickets)
+      .values({ ...input, area: areaId(input.area, true) })
+      .returning({ id: tickets.id })
+      .get()
     db.insert(events)
       .values({ ...created, ticketId: id })
       .run()
@@ -37,7 +53,10 @@ export function ticketRepository(db: NodeSQLiteDatabase) {
   }
   function save(ticket: Ticket, event: Entry) {
     const { history, id, ...fields } = ticket
-    db.update(tickets).set(fields).where(eq(tickets.id, id)).run()
+    db.update(tickets)
+      .set({ ...fields, area: areaId(fields.area, true) })
+      .where(eq(tickets.id, id))
+      .run()
     db.insert(events)
       .values({ ...event, ticketId: id })
       .run()
@@ -47,7 +66,9 @@ export function ticketRepository(db: NodeSQLiteDatabase) {
   function filter(params: Partial<Record<'area' | 'status' | 'date', string>>) {
     const filters = (['area', 'status', 'date'] as const).flatMap((field) => {
       const value = params[field]
-      return value === undefined ? [] : [eq(tickets[field], value)]
+      return value === undefined
+        ? []
+        : [eq(tickets[field], field === 'area' ? areaId(value, true) : value)]
     })
     return list(and(...filters))
   }
@@ -58,7 +79,7 @@ export function ticketRepository(db: NodeSQLiteDatabase) {
       .from(events)
       .where(
         and(
-          inArray(events.action, ['done', 'partial']),
+          inArray(events.action, [ACTION.done, ACTION.partial]),
           between(events.at, shift(from, -1), shift(to, 2)),
         ),
       )
@@ -72,7 +93,6 @@ export function ticketRepository(db: NodeSQLiteDatabase) {
     insert,
     save,
     find: (id: number) => list(eq(tickets.id, id))[0],
-    active: () => list(eq(tickets.status, 'In progress'))[0],
     future: (id: number, today: string) =>
       list(and(eq(tickets.routineId, id), eq(tickets.version, 1), gt(tickets.date, today))),
   }

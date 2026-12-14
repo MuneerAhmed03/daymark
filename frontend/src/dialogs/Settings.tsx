@@ -1,10 +1,15 @@
+import { DEFAULT_LABEL, WORKSPACE } from '../../../shared/constants'
+import { AreaSettings } from './AreaSettings'
+import { ReasonSettings } from './ReasonSettings'
+import { Questions } from './Questions'
+import { weekdays } from '../format'
 import { ArrowRight, Download } from 'lucide-react'
 
 import { sample, request, download } from '../api'
 import { useWorkspace } from '../workspace'
 
 export function Settings() {
-  const { state, run, refresh, busy, setToast } = useWorkspace()
+  const { state, run, configure, busy, setToast } = useWorkspace()
   return (
     <>
       <p>
@@ -16,36 +21,74 @@ export function Settings() {
       <button
         className="dark"
         onClick={() => {
-          localStorage.workspace = sample ? 'personal' : 'sample'
+          localStorage.workspace = sample ? WORKSPACE.personal : WORKSPACE.sample
           location.assign('/')
         }}
       >
-        Switch to {sample ? 'personal' : 'sample'} workspace <ArrowRight />
+        Switch to {sample ? WORKSPACE.personal : WORKSPACE.sample} workspace <ArrowRight />
       </button>
-      <section>
-        <h3>New area</h3>
+      <AreaSettings />
+      <details className="preferences">
+        <summary>Reflection questions</summary>
+        <Questions />
+      </details>
+      <ReasonSettings />
+      <details className="preferences">
+        <summary>Workspace defaults</summary>
         <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            const form = event.currentTarget
-            const name = new FormData(form).get('name')
-            run(async () => {
-              await request('areas', { name })
-              form.reset()
-              await refresh()
-              setToast('Area added')
-            })
+          key={JSON.stringify(state.settings)}
+          onSubmit={(e) => {
+            e.preventDefault()
+            const f = new FormData(e.currentTarget)
+            configure(
+              'settings',
+              {
+                defaultAreaId: f.get('area') || null,
+                weekStart: f.get('week') === '' ? null : Number(f.get('week')),
+                aiInstructions: f.get('instructions'),
+              },
+              () => setToast('Preferences saved'),
+            )
           }}
         >
           <label>
-            Area name
-            <input required name="name" maxLength={40} placeholder="Music, volunteering…" />
+            Default area
+            <select name="area" defaultValue={state.settings.defaultAreaId ?? ''}>
+              <option value="">{DEFAULT_LABEL.area}</option>
+              {state.areaConfigs
+                .filter((a) => !a.archived)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Planner week starts
+            <select name="week" defaultValue={state.settings.weekStart ?? ''}>
+              <option value="">Browser locale</option>
+              {weekdays.map((day, i) => (
+                <option key={day} value={i}>
+                  {day}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            AI review guidance (included in previews)
+            <textarea
+              name="instructions"
+              maxLength={1000}
+              placeholder="Optional emphasis or tone"
+              defaultValue={state.settings.aiInstructions}
+            />
           </label>
           <button className="outline" disabled={busy}>
-            Add area
+            Save preferences
           </button>
         </form>
-      </section>
+      </details>
       <section>
         <h3>Export this workspace</h3>
         <div className="actions">

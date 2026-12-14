@@ -1,23 +1,39 @@
+import {
+  STATUS,
+  ACTION,
+  DEFAULT_LABEL,
+  STEP,
+  completionActions,
+  resumeActions,
+  smallStepActions,
+} from '../../shared/constants.ts'
 import type { Ticket, Change } from '../../shared/model.ts'
 import { fail } from '../errors.ts'
 
+const inboxActions: readonly Change['action'][] = [
+  ACTION.edit,
+  ACTION.comment,
+  ACTION.cancel,
+  ACTION.reopen,
+]
 export function validateChange(ticket: Ticket, input: Change) {
+  if (!ticket.date && !inboxActions.includes(input.action))
+    fail('Create a dated ticket from this Inbox capture before starting work.')
   const { action, note, evidence, reason, units, unit, skipReason, smallStep, smallStepNote } = input
   if (
     input.resolution !== undefined &&
-    (ticket.status !== 'Blocked' || !['unblock', 'start'].includes(action))
+    (ticket.status !== STATUS.blocked || !resumeActions.includes(action))
   )
     fail('Resolution requires a blocked ticket.')
-  if ((input.activeId !== undefined || input.switchNote !== undefined) && action !== 'start')
-    fail('Only starting a ticket can initiate a switch.')
-  if (input.switchReason && (action !== 'start' || !input.activeId))
-    fail('Switch reason requires a switch.')
-  if (action !== 'skip' && (skipReason || smallStepNote)) fail('Skip details require a skip.')
-  if (smallStep && !['skip', 'start', 'done', 'partial'].includes(action))
-    fail('Unexpected small step answer.')
-  if (action === 'block' && (!reason || !note || note.length < 8))
+  if ((input.interruptedBy || input.switchReason) && action !== ACTION.block)
+    fail('Record interruptions when blocking.')
+  if (input.reason && action !== ACTION.block) fail('Block reason requires a block.')
+  if (input.question && !completionActions.includes(action)) fail('Unexpected reflection question.')
+  if (action !== ACTION.skip && (skipReason || smallStepNote)) fail('Skip details require a skip.')
+  if (smallStep && !smallStepActions.includes(action)) fail('Unexpected small step answer.')
+  if (action === ACTION.block && (!reason || !note || note.length < 8))
     fail('Choose a reason and explain what stopped you (8+ characters).')
-  if (action === 'done' || action === 'partial') {
+  if (completionActions.includes(action)) {
     if (
       !evidence ||
       evidence.length < 4 ||
@@ -28,13 +44,12 @@ export function validateChange(ticket: Ticket, input: Change) {
       fail('Provide evidence and a separate reflection (8+ characters).')
     if ((units != null) !== Boolean(unit)) fail('Enter both the amount and unit.')
   }
-  if (action === 'skip') {
-    if (!ticket.date) fail('Only scheduled tickets can be skipped.')
+  if (action === ACTION.skip) {
     if (!skipReason || !smallStep)
       fail('Choose what got in the way and answer the small step question.')
-    if (skipReason === 'Other' && !note) fail('Describe what got in the way.')
-    if (smallStep !== 'Yes' && smallStepNote) fail('Describe a small step only if you tried one.')
+    if (skipReason === DEFAULT_LABEL.other && !note) fail('Describe what got in the way.')
+    if (smallStep !== STEP.yes && smallStepNote) fail('Describe a small step only if you tried one.')
   }
-  if (action === 'comment' && !note) fail('Write a comment first.')
-  if (action === 'checkpoint' && !input.resume) fail('Write a next step first.')
+  if (action === ACTION.comment && !note) fail('Write a comment first.')
+  if (action === ACTION.checkpoint && !input.resume) fail('Write a next step first.')
 }

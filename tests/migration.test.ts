@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDatabase } from '../backend/storage/database.ts'
@@ -82,4 +82,36 @@ test('inconsistent history rolls back schema and data together', (context) => {
     'Paused',
   )
   client.close()
+})
+
+test('v1 preserves linked events, custom areas and prior reporting exclusions', (context) => {
+  const dir = mkdtempSync(join(tmpdir(), 'daymark-'))
+  context.after(() => rmSync(dir, { recursive: true, force: true }))
+  const old = new DatabaseSync(join(dir, 'personal.sqlite'))
+  old.exec(
+    readFileSync(
+      new URL(
+        '../backend/storage/migrations/20261213104132_relational_history/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  )
+  old.exec(`PRAGMA user_version=1;INSERT INTO areas VALUES('Rest'),('Gym'),('Custom');
+ INSERT INTO routines VALUES(1,'Walk','Rest','2026-12-01','','','','','',50,'[2]',1);
+ INSERT INTO tickets VALUES(1,'Walk','Rest','2026-12-01','','','','','',50,1,'2026-12-01','Paused',3,'','routine',0),(2,'Call','Custom','2026-12-01','','','','','',50,NULL,'2026-12-01','In progress',2,'','manual',1);
+ INSERT INTO ticket_events(ticketId,at,action,newStatus,interruptedBy) VALUES (1,'2026-12-01','pause','Paused',2);`)
+  old.close()
+  const db = openDatabase(dir, 'personal')
+  context.after(() => db.close())
+  const store = createStore(db)
+  assert.equal(store.find(1).status, 'Planned')
+  assert.equal(store.find(1).history[0].newStatus, 'Paused')
+  assert.equal(store.find(1).history[0].interruptedBy, 2)
+  assert.throws(() => db.exec("UPDATE tickets SET status='Paused' WHERE id=1"), /CHECK/)
+  assert.equal(store.routines()[0].area, 'Rest')
+  assert.equal(store.configs().find((a) => a.name === 'Rest')?.includeInReports, false)
+  assert.ok(!store.areas().includes('Gym'))
+  db.exec("UPDATE tickets SET status='In progress' WHERE id=1")
+  assert.equal(db.prepare('pragma foreign_key_check').get(), undefined)
 })

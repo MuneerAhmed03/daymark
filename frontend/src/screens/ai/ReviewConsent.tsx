@@ -1,3 +1,4 @@
+import { LABEL } from '../../constants'
 import { useEffect, useRef, useState } from 'react'
 import type {
   ReviewConfig,
@@ -82,7 +83,7 @@ export function ReviewConsent({
               setError('')
             }}
           />
-          Include titles, custom area names, evidence, reflections, blocker resolutions and notes
+          Include titles, custom reasons, evidence, reflections, blocker resolutions and notes
         </label>
         {preview && <ReviewData preview={preview} />}
         {error && (
@@ -101,7 +102,7 @@ export function ReviewConsent({
                 : 'Preview data'}
           </button>
           <button type="button" onClick={close}>
-            {busy && preview ? 'Close' : 'Cancel'}
+            {busy && preview ? 'Close' : LABEL.cancel}
           </button>
         </div>
       </form>

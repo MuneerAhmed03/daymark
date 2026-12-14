@@ -1,54 +1,71 @@
-import { Repeat2, ArrowRight, Play, MoreHorizontal, CircleCheck, Clock3 } from 'lucide-react'
+import { DIALOG } from '../constants'
+import { STATUS, PAGE } from '../../../shared/constants'
+import { Repeat2, ArrowRight, Play, CircleCheck, Clock3 } from 'lucide-react'
 import { closed, isPast, key, Ticket } from '../../../shared/model'
-import { icons } from '../navigation'
+
 import { display, clock } from '../format'
+import { TicketMenu } from './TicketMenu'
 import { Area } from '../components/Area'
 import { useWorkspace } from '../workspace'
 
 export function useTicketList() {
-  const { page, day, today, open, start, active } = useWorkspace()
+  const { page, day, today, open, start, state } = useWorkspace()
   function row(ticket: Ticket) {
     const final = closed.includes(ticket.status),
       review = !final && isPast(ticket, today),
-      main = ticket.status === 'Planned',
-      Icon = final ? CircleCheck : review || ticket.status === 'In progress' ? ArrowRight : Play
+      main = ticket.status === STATUS.planned,
+      Icon = final ? CircleCheck : review || ticket.status === STATUS.inProgress ? ArrowRight : Play
     return (
       <div key={ticket.id} className={'row ' + (final ? 'final' : '')}>
-        <button className="rowmain" onClick={() => open('Ticket', ticket)}>
-          <Area area={ticket.area} />
+        <button className="rowmain" onClick={() => open(DIALOG.ticket, ticket)}>
+          {ticket.area && <Area area={ticket.area} />}
           <span className="text">
             <strong>{ticket.title}</strong>
             <small>
-              {key(ticket.id)} <i>·</i> {ticket.area}
+              {key(ticket.id)}
+              {ticket.area && (
+                <>
+                  {' '}
+                  <i>·</i> {ticket.area}
+                </>
+              )}
               {ticket.routineId && <Repeat2 size={14} />}
             </small>
           </span>
         </button>
-        {!main && <span className={'badge ' + ticket.status.split(' ')[0]}>{ticket.status}</span>}
-        <span className="when">
-          {page === 'History' || page in icons || ticket.date !== day ? (
-            display(ticket.date)
-          ) : ticket.time ? (
-            <>
-              <Clock3 size={14} />
-              {clock(ticket.time)}
-            </>
-          ) : (
-            'Anytime'
-          )}
-        </span>
-        <button
-          className="start"
-          aria-label={(review ? 'Review ' : 'Open or start ') + ticket.title}
-          onClick={() =>
-            review || final || ticket === active ? open('Ticket', ticket) : start(ticket)
-          }
-        >
-          <Icon size={15} />
-        </button>
-        <button aria-label={'Options for ' + ticket.title} onClick={() => open('Ticket', ticket)}>
-          <MoreHorizontal />
-        </button>
+        {!ticket.date && !final ? (
+          <button className="outline createTicket" onClick={() => open(DIALOG.createTicket, ticket)}>
+            {DIALOG.createTicket}
+          </button>
+        ) : (
+          <>
+            {!main && <span className={'badge ' + ticket.status.split(' ')[0]}>{ticket.status}</span>}
+            <span className="when">
+              {page === PAGE.history || state.areas.includes(page) || ticket.date !== day ? (
+                display(ticket.date)
+              ) : ticket.time ? (
+                <>
+                  <Clock3 size={14} />
+                  {clock(ticket.time)}
+                </>
+              ) : (
+                'Anytime'
+              )}
+            </span>
+            <button
+              className="start"
+              aria-label={(review ? 'Review ' : 'Open or start ') + ticket.title}
+              onClick={() =>
+                review || final || ticket.status === STATUS.inProgress
+                  ? open(DIALOG.ticket, ticket)
+                  : start(ticket)
+              }
+            >
+              <Icon size={15} />
+            </button>
+          </>
+        )}
+        <TicketMenu ticket={ticket} />
       </div>
     )
   }

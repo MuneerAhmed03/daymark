@@ -1,8 +1,10 @@
+import { DIALOG, LABEL, workPatternSummary } from '../constants'
+import { STATUS, ACTION, DEFAULT_LABEL } from '../../../shared/constants'
 import { Patterns } from './Patterns'
 import { summarize } from '../../../shared/reports'
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { closed, reasons, shift, key } from '../../../shared/model'
+import { closed, shift, key } from '../../../shared/model'
 import { display } from '../format'
 import { download } from '../api'
 
@@ -15,12 +17,13 @@ function reviewText(report: ReturnType<typeof summarize>) {
   return [
     `# Daymark review · ${report.from} to ${report.to}`,
     '',
-    `${report.done} of ${report.planned} original commitments complete. Rest and cancelled plans excluded.`,
+    `${report.done} of ${report.planned} original commitments complete. Totals omit cancelled plans and areas hidden from reports.`,
     '',
     '## Work patterns',
-    `${report.patterns.unplanned} marked unplanned · ${report.patterns.switches.length} recorded switches`,
+    workPatternSummary(report.patterns.unplanned, report.patterns.switches.length),
     ...report.patterns.switches.map(
-      (item) => `- ${key(item.from)} → ${key(item.to)}: ${item.reason || 'Reason not recorded'}`,
+      (item) =>
+        `- ${key(item.from)} → ${item.to ? key(item.to) : LABEL.interruption}: ${item.reason || LABEL.noReason}`,
     ),
     ...report.patterns.steps
       .filter((row) => row.count)
@@ -29,19 +32,19 @@ function reviewText(report: ReturnType<typeof summarize>) {
     '## Original plans',
     ...report.groups.map(
       (group) =>
-        `- ${group.area}: ${group.started}/${group.planned} started, ${group.done} done, ${group.partial} partial, ${group.blocked} blocked, ${group.skipped} skipped, ${group.moved} moved.`,
+        `- ${group.area || DEFAULT_LABEL.area}: ${group.started}/${group.planned} started, ${group.done} done, ${group.partial} partial, ${group.blocked} blocked, ${group.skipped} skipped, ${group.moved} moved.`,
     ),
     '',
     '## Results finished in this period',
     ...report.delivered.map(
       ({ id, title, day, outcome }) =>
-        `- ${day} · ${key(id)} ${title} (${outcome.action}) ${outcome.units ?? ''} ${outcome.unit ?? ''}\n  Evidence: ${outcome.evidence}\n  Reflection: ${outcome.note}`,
+        `- ${day} · ${key(id)} ${title} (${outcome.action}) ${outcome.units ?? ''} ${outcome.unit ?? ''}\n  Evidence: ${outcome.evidence}\n  ${outcome.question ?? DEFAULT_LABEL.reflection}: ${outcome.note}`,
     ),
     '',
     '## Skipped tickets on original plans',
     ...report.skips.map(
       (item) =>
-        `- ${item.date} · ${key(item.id)} ${item.title}: ${item.reason ?? 'Reason not recorded'}${item.smallStep ? ` · Tried a small first step: ${item.smallStep}` : ''}${item.smallStepNote ? ` · ${item.smallStepNote}` : ''}${item.note ? ` · ${item.note}` : ''}`,
+        `- ${item.date} · ${key(item.id)} ${item.title}: ${item.reason ?? LABEL.noReason}${item.smallStep ? ` · Tried a small first step: ${item.smallStep}` : ''}${item.smallStepNote ? ` · ${item.smallStepNote}` : ''}${item.note ? ` · ${item.note}` : ''}`,
     ),
     '',
     '## Blockers on original plans',
@@ -57,7 +60,7 @@ export function Reports() {
   const { section } = useTicketList()
   const [from, setFrom] = useState(shift(today, -6)),
     [to, setTo] = useState(today)
-  const report = summarize(tickets, from, to, state.zone)
+  const report = summarize(tickets, from, to, state.zone, state.areaConfigs)
   const progress = tickets.filter((ticket) => report.ids.includes(ticket.id))
 
   return (
@@ -94,8 +97,8 @@ export function Reports() {
         <>
           <div className="stats">
             {[
-              [report.planned, 'Planned'],
-              [report.done, 'Completed'],
+              [report.planned, STATUS.planned],
+              [report.done, LABEL.completed],
               [report.blocks.length, 'Blocks'],
               [report.blocks.filter((block) => block.resumed).length, 'Resumed after block'],
             ].map(([value, name]) => (
@@ -118,7 +121,7 @@ export function Reports() {
                 className="note"
                 onClick={() =>
                   open(
-                    'Ticket',
+                    DIALOG.ticket,
                     tickets.find((ticket) => ticket.id === item.id),
                   )
                 }
@@ -133,17 +136,24 @@ export function Reports() {
             <table>
               <thead>
                 <tr>
-                  {['Area', 'Planned', 'Started', 'Done', 'Partial', 'Skipped', 'Moved', 'Output'].map(
-                    (label) => (
-                      <th key={label}>{label}</th>
-                    ),
-                  )}
+                  {[
+                    'Area',
+                    STATUS.planned,
+                    'Started',
+                    STATUS.done,
+                    STATUS.partial,
+                    STATUS.skipped,
+                    'Moved',
+                    'Output',
+                  ].map((label) => (
+                    <th key={label}>{label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {report.groups.map((group) => (
-                  <tr key={group.area}>
-                    <td>{group.area}</td>
+                  <tr key={group.area || DEFAULT_LABEL.area}>
+                    <td>{group.area || DEFAULT_LABEL.area}</td>
                     <td>{group.planned}</td>
                     <td>{group.started}</td>
                     <td>{group.done}</td>
@@ -161,14 +171,14 @@ export function Reports() {
             </table>
           </div>
           <p>
-            Rest and cancelled plans are excluded. Each block counts separately, even if the ticket was
-            later completed.
+            Totals omit cancelled plans and areas hidden from reports. Each block counts separately,
+            even if the ticket was later completed.
           </p>
           <Patterns data={report.patterns} />
           <SkipReport skips={report.skips} />
           <section>
             <h2>What got in the way?</h2>
-            {reasons.map((reason) => {
+            {[...new Set(report.blocks.map((b) => b.reason))].map((reason) => {
               const blocks = report.blocks.filter((block) => block.reason === reason)
               return blocks.length ? (
                 <details key={reason}>
@@ -182,7 +192,7 @@ export function Reports() {
                       className="note"
                       onClick={() =>
                         open(
-                          'Ticket',
+                          DIALOG.ticket,
                           tickets.find((ticket) => ticket.id === block.id),
                         )
                       }
@@ -201,7 +211,7 @@ export function Reports() {
             progress.filter(
               (ticket) =>
                 !closed.includes(ticket.status) &&
-                !ticket.history.some((entry) => entry.action === 'start'),
+                !ticket.history.some((entry) => entry.action === ACTION.start),
             ),
           )}
           {section(
@@ -209,7 +219,7 @@ export function Reports() {
             progress.filter(
               (ticket) =>
                 !closed.includes(ticket.status) &&
-                ticket.history.some((entry) => entry.action === 'start'),
+                ticket.history.some((entry) => entry.action === ACTION.start),
             ),
           )}
         </>
