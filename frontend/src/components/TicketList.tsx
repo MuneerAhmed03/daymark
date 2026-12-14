@@ -1,5 +1,5 @@
 import { DIALOG } from '../constants'
-import { STATUS, PAGE, DEFAULT_LABEL } from '../../../shared/constants'
+import { STATUS, PAGE } from '../../../shared/constants'
 import { Repeat2, ArrowRight, Play, CircleCheck, Clock3 } from 'lucide-react'
 import { closed, isPast, key, Ticket } from '../../../shared/model'
 
@@ -18,11 +18,17 @@ export function useTicketList() {
     return (
       <div key={ticket.id} className={'row ' + (final ? 'final' : '')}>
         <button className="rowmain" onClick={() => open(DIALOG.ticket, ticket)}>
-          <Area area={ticket.area} />
+          {ticket.area && <Area area={ticket.area} />}
           <span className="text">
             <strong>{ticket.title}</strong>
             <small>
-              {key(ticket.id)} <i>·</i> {ticket.area || DEFAULT_LABEL.area}
+              {key(ticket.id)}
+              {ticket.area && (
+                <>
+                  {' '}
+                  <i>·</i> {ticket.area}
+                </>
+              )}
               {ticket.routineId && <Repeat2 size={14} />}
             </small>
           </span>

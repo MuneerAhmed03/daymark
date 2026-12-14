@@ -1,5 +1,5 @@
 import { DIALOG, statusLabel } from '../constants'
-import { STATUS, DEFAULT_LABEL } from '../../../shared/constants'
+import { STATUS } from '../../../shared/constants'
 import { ArrowRight, Pin } from 'lucide-react'
 import { key, type Ticket } from '../../../shared/model'
 import { clock, display } from '../format'
@@ -16,7 +16,13 @@ export function PinnedBanner({ ticket }: { ticket: Ticket }) {
           <span className="live">
             <Pin size={14} /> Pinned ·{statusLabel(ticket.status)}
           </span>
-          {key(ticket.id)} <i>·</i> {ticket.area || DEFAULT_LABEL.area}
+          {key(ticket.id)}
+          {ticket.area && (
+            <>
+              {' '}
+              <i>·</i> {ticket.area}
+            </>
+          )}
           {ticket.date !== today && <span>· {display(ticket.date)}</span>}
         </div>
         <h2>{ticket.title}</h2>

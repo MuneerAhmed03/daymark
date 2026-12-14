@@ -1,5 +1,5 @@
 import { DIALOG } from '../constants'
-import { STATUS, ACTION, DEFAULT_LABEL } from '../../../shared/constants'
+import { STATUS, ACTION } from '../../../shared/constants'
 import { useRef } from 'react'
 import { GripVertical, Pin, Clock3, Repeat2 } from 'lucide-react'
 import { key, type Ticket } from '../../../shared/model'
@@ -45,10 +45,12 @@ export function Card({ ticket, historical, moving, move, begin, hover, clear }: 
       onDragEnd={clear}
     >
       <div className="cardMeta">
-        <span className="areaTag" style={style}>
-          <Icon />
-          {ticket.area || DEFAULT_LABEL.area}
-        </span>
+        {ticket.area && (
+          <span className="areaTag" style={style}>
+            <Icon />
+            {ticket.area}
+          </span>
+        )}
         {ticket.routineId && <Repeat2 />}
         {pin === ticket && <Pin aria-label="Pinned" />}
         {!historical && (

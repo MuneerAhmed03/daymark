@@ -99,7 +99,7 @@ export function bindWorkspace(controller: Controller, state: State) {
       await refresh()
       open(stay ? DIALOG.ticket : '', updated)
       setToast(
-        input.action === ACTION.comment
+        input.action === ACTION.comment || input.action === ACTION.checkpoint
           ? 'Comment added'
           : `${key(updated.id)} · ${statusLabel(updated.status)}`,
       )

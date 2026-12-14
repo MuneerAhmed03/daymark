@@ -13,6 +13,7 @@ export const LABEL = {
   signIn: 'Sign in',
   all: 'All',
   completed: 'Completed',
+  comments: 'Comments',
   saveToInbox: 'Save to Inbox',
   archive: 'Archive',
   restore: 'Restore',

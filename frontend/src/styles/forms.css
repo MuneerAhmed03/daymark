@@ -120,10 +120,27 @@ input[type='checkbox'] {
   margin-top: 9px;
   font-size: 13px;
 }
-.event strong {
-  text-transform: capitalize;
+.activityTabs {
+  display: flex;
+  gap: 18px;
+  margin: 18px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.activityTabs button {
+  padding: 10px 2px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: #696d65;
+}
+.activityTabs button[aria-pressed='true'] {
+  border-color: #dd5e32;
+  color: #272923;
+}
+.event p {
+  margin: 6px 0 0;
 }
 .event small {
+  margin-bottom: 6px;
   font-size: 11px;
 }
 .error {

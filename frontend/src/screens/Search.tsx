@@ -46,7 +46,7 @@ export function Search() {
       {page === PAGE.history && <NeedsReview />}
       <div className="tools">
         <input
-          placeholder={page === PAGE.inbox ? 'Search captures…' : 'Search tickets or notes…'}
+          placeholder={page === PAGE.inbox ? 'Search captures…' : 'Search tickets or comments…'}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />

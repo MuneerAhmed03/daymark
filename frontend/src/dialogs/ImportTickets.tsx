@@ -1,4 +1,4 @@
-import { PAGE, DEFAULT_LABEL } from '../../../shared/constants'
+import { PAGE } from '../../../shared/constants'
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { Plan } from '../../../shared/model'
@@ -56,8 +56,8 @@ export function ImportTickets() {
           <div className="preview">
             {preview.map((item, index) => (
               <p key={index}>
-                {index + 1}. {item.title} · {item.area || DEFAULT_LABEL.area} ·{' '}
-                {item.date || PAGE.inbox}
+                {index + 1}. {item.title}
+                {item.area && ` · ${item.area}`} · {item.date || PAGE.inbox}
               </p>
             ))}
           </div>

@@ -1,5 +1,4 @@
 import { DIALOG } from '../constants'
-import { DEFAULT_LABEL } from '../../../shared/constants'
 import { TicketMenu } from '../components/TicketMenu'
 import { key } from '../../../shared/model'
 import { Dialog } from '../components/Dialog'
@@ -18,7 +17,7 @@ export function Modal() {
     <Dialog
       key={modal === DIALOG.createTicket ? `${draftKey}:${current?.version}` : draftKey}
       actions={current && details ? <TicketMenu ticket={current} stay /> : null}
-      title={current && details ? `${key(current.id)} · ${current.area || DEFAULT_LABEL.area}` : modal}
+      title={current && details ? [key(current.id), current.area].filter(Boolean).join(' · ') : modal}
       close={() => open()}
     >
       {modal === DIALOG.settings ? (

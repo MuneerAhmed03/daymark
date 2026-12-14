@@ -67,7 +67,7 @@ export function TicketMenu({ ticket, stay = false }: { ticket: Ticket; stay?: bo
             {ticket.date && ticket.status === STATUS.blocked && !past && (
               <button type="button" onClick={() => open(DIALOG.unblock, ticket)}>
                 <MessageSquare />
-                Unblock with note
+                Unblock with comment
               </button>
             )}
             {ticket.date && <hr />}

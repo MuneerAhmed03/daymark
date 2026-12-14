@@ -49,7 +49,7 @@ export function Heading() {
           <p>
             {{
               Inbox: 'Thoughts to sort when you’re ready.',
-              History: 'Search your tickets, notes and evidence.',
+              History: 'Search your tickets, comments and evidence.',
               Reports: 'Review outcomes by original planned date.',
               Routines: 'Turn weekly plans into individual tickets.',
             }[page as string] ||
